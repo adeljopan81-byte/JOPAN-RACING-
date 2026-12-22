@@ -194,6 +194,16 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 	_add_box(parent, Vector3(1.48, 0.12, 0.48), Vector3(0, 1.50, -0.77), body_mat)
 	_add_box(parent, Vector3(1.48, 0.11, 0.42), Vector3(0, 1.48, 0.63), body_mat)
 	_add_box(parent, Vector3(1.52, 0.09, 0.12), Vector3(0, 1.53, -0.22), carbon_mat)
+	# Angled A-pillars and side glazing break up the blocky canopy silhouette.
+	for side in [-1.0, 1.0]:
+		var front_pillar := _add_box(parent, Vector3(0.075, 0.48, 0.10), Vector3(side * 0.67, 1.34, -0.64), body_mat)
+		front_pillar.rotation.x = -0.52
+		front_pillar.rotation.z = side * -0.10
+		var rear_pillar := _add_box(parent, Vector3(0.075, 0.42, 0.10), Vector3(side * 0.67, 1.31, 0.55), body_mat)
+		rear_pillar.rotation.x = 0.48
+		rear_pillar.rotation.z = side * -0.10
+		var side_glass := _add_box(parent, Vector3(0.045, 0.34, 0.78), Vector3(side * 0.728, 1.31, -0.02), glass_mat)
+		side_glass.rotation.z = side * -0.05
 	# Hood vents, front air intakes and rear diffuser.
 	for side in [-1.0, 1.0]:
 		_add_box(parent, Vector3(0.34, 0.035, 0.48), Vector3(side * 0.55, 1.025, -1.35), carbon_mat)
@@ -202,6 +212,14 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 	_add_box(parent, Vector3(1.46, 0.13, 0.12), Vector3(0, 0.52, 2.12), carbon_mat)
 	for x in [-0.48, -0.16, 0.16, 0.48]:
 		_add_box(parent, Vector3(0.055, 0.18, 0.38), Vector3(x, 0.43, 2.02), carbon_mat)
+	# Sculpted front corner aero, hood center blade and deep side air intakes.
+	_add_box(parent, Vector3(0.12, 0.08, 1.18), Vector3(0, 1.035, -1.40), trim_mat)
+	for side in [-1.0, 1.0]:
+		var front_canard := _add_box(parent, Vector3(0.52, 0.075, 0.28), Vector3(side * 0.78, 0.52, -1.88), carbon_mat)
+		front_canard.rotation.y = side * -0.18
+		var side_intake := _add_box(parent, Vector3(0.055, 0.24, 0.62), Vector3(side * 1.055, 0.78, 0.78), dark_mat)
+		side_intake.rotation.x = -0.10
+		_add_box(parent, Vector3(0.08, 0.055, 0.48), Vector3(side * 1.08, 0.66, 0.78), trim_mat)
 	# Four performance wheels with metallic rims, hubs and visible spokes.
 	for x in [-0.99, 0.99]:
 		for z in [-1.34, 1.38]:
@@ -247,6 +265,12 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 			_add_box(parent, Vector3(0.09, 0.40, 0.10), Vector3(side * 0.68, 1.27, 1.62), carbon_mat)
 		_add_box(parent, Vector3(1.92, 0.12, 0.34), Vector3(0, 1.49, 1.72), carbon_mat)
 		_add_box(parent, Vector3(1.78, 0.055, 0.10), Vector3(0, 1.57, 1.72), trim_mat)
+		# Wing endplates, twin exhaust outlets and a more aggressive rear deck.
+		for side in [-1.0, 1.0]:
+			_add_box(parent, Vector3(0.075, 0.30, 0.34), Vector3(side * 0.91, 1.48, 1.72), carbon_mat)
+			_add_box(parent, Vector3(0.28, 0.10, 0.10), Vector3(side * 0.48, 0.70, 2.19), dark_mat)
+			_add_box(parent, Vector3(0.18, 0.045, 0.045), Vector3(side * 0.48, 0.70, 2.245), trim_mat)
+		_add_box(parent, Vector3(0.62, 0.055, 0.12), Vector3(0, 0.96, 1.15), body_mat)
 		for x in [-0.62, 0.62]:
 			var headlight_mat := _make_material(Color(0.65, 0.9, 1.0), 0.1, 0.12)
 			headlight_mat.emission_enabled = true
