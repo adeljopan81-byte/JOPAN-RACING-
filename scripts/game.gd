@@ -121,6 +121,7 @@ func _build_track() -> void:
 			_add_box(self, Vector3(0.16, 0.025, 6.0), Vector3(lane_x, 0.0, z), mat_line)
 		_add_box(self, Vector3(0.5, 0.035, 0.8), Vector3(0, 0.01, z - 5.0), _make_material(Color(0.95, 0.66, 0.18)))
 	_build_desert_city()
+	_build_trackside_details()
 
 func _build_desert_city() -> void:
 	var building_colors: Array[Color] = [
@@ -138,6 +139,71 @@ func _build_desert_city() -> void:
 		_add_box(self, Vector3(width * 0.82, 0.18, 0.2), Vector3(building.position.x, height * 0.68, z - depth * 0.51), _make_material(Color(0.06, 0.15, 0.20)))
 		if index % 3 == 0:
 			_add_box(self, Vector3(2.0, 1.0, 1.2), Vector3(side * 15.0, 0.5, z - 3.0), _make_material(Color(0.76, 0.42, 0.16)))
+
+
+func _build_trackside_details() -> void:
+	# Scenic roadside kit: desert ridgelines, reflective barriers and cyan race lighting.
+	var sand_material := _make_material(Color(0.48, 0.31, 0.18), 0.0, 1.0)
+	var dune_material := _make_material(Color(0.62, 0.39, 0.22), 0.0, 1.0)
+	var rock_material := _make_material(Color(0.29, 0.23, 0.19), 0.0, 1.0)
+	var hazard_dark := _make_material(Color(0.035, 0.055, 0.07), 0.25, 0.55)
+	var hazard_gold := _make_material(Color(1.0, 0.55, 0.08), 0.25, 0.38)
+	var cyan_light := _make_material(Color(0.0, 0.62, 0.9), 0.25, 0.22)
+	cyan_light.emission_enabled = true
+	cyan_light.emission = Color(0.0, 0.48, 1.0)
+	cyan_light.emission_energy_multiplier = 1.6
+
+	# Distant sculpted desert ridges give the horizon depth without heavy terrain meshes.
+	for index in range(18):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var z := -float(index) * 34.0 - 20.0
+		var ridge := MeshInstance3D.new()
+		var ridge_mesh := SphereMesh.new()
+		ridge_mesh.radius = 1.0
+		ridge_mesh.height = 2.0
+		ridge.mesh = ridge_mesh
+		ridge.material_override = dune_material if index % 3 == 0 else sand_material
+		ridge.position = Vector3(side * (58.0 + float(index % 3) * 5.0), -1.8, z)
+		ridge.scale = Vector3(25.0 + float(index % 4) * 4.0, 5.5 + float(index % 3), 19.0)
+		add_child(ridge)
+
+		# A few dark rock formations break up the dune silhouette.
+		if index % 3 == 1:
+			var rock := MeshInstance3D.new()
+			var rock_mesh := SphereMesh.new()
+			rock_mesh.radius = 1.0
+			rock_mesh.height = 1.5
+			rock.mesh = rock_mesh
+			rock.material_override = rock_material
+			rock.position = Vector3(side * 35.0, 1.0, z - 8.0)
+			rock.scale = Vector3(4.0, 2.8, 5.0)
+			add_child(rock)
+
+	# Repeating reflective blocks and roadside racing lamps establish track rhythm.
+	for index in range(40):
+		var z := -float(index) * 14.0 - 4.0
+		for side in [-1.0, 1.0]:
+			var reflector := _add_box(self, Vector3(0.18, 0.24, 1.25), Vector3(side * 11.22, 0.72, z), hazard_gold if index % 2 == 0 else hazard_dark)
+			reflector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	for index in range(14):
+		var z := -float(index) * 42.0 - 12.0
+		for side in [-1.0, 1.0]:
+			var x := side * 13.4
+			var pole := _add_box(self, Vector3(0.18, 7.2, 0.18), Vector3(x, 3.6, z), hazard_dark)
+			pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var arm := _add_box(self, Vector3(1.55, 0.16, 0.18), Vector3(x - side * 0.68, 7.05, z), hazard_dark)
+			arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var lamp := _add_box(self, Vector3(0.52, 0.12, 0.42), Vector3(x - side * 1.25, 6.94, z), cyan_light)
+			lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Three branded overhead markers make checkpoints easier to read at speed.
+	for gate_index in range(3):
+		var z := -140.0 * float(gate_index + 1)
+		var sign_mat := _make_material(Color(0.015, 0.08, 0.13), 0.45, 0.24)
+		_add_box(self, Vector3(7.8, 0.72, 0.22), Vector3(0, 6.6, z), sign_mat)
+		_add_box(self, Vector3(0.10, 0.10, 0.28), Vector3(-3.55, 6.6, z - 0.16), cyan_light)
+		_add_box(self, Vector3(0.10, 0.10, 0.28), Vector3(3.55, 6.6, z - 0.16), cyan_light)
 
 func _build_player() -> void:
 	car = CharacterBody3D.new()
