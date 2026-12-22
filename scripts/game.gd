@@ -18,6 +18,7 @@ var camera: Camera3D
 var nitro_particles: GPUParticles3D
 var drift_particles: GPUParticles3D
 var brake_lights: Array[MeshInstance3D] = []
+var wheel_assemblies: Array[Node3D] = []
 var impact_particles: GPUParticles3D
 var speed_mps: float = 0.0
 var nitro: float = 100.0
