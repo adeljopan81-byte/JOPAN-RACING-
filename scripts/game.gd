@@ -28,6 +28,8 @@ var touch_drift: bool = false
 var drifting: bool = false
 var rivals: Array[Node3D] = []
 var rival_speeds: Array[float] = []
+var rival_lane_targets: Array[float] = []
+var rival_decision_timers: Array[float] = []
 var speed_label: Label
 var distance_label: Label
 var status_label: Label
@@ -193,6 +195,8 @@ func _build_opponents() -> void:
 		_add_car_model(rival, colors[i % colors.size()], false)
 		rivals.append(rival)
 		rival_speeds.append(rng.randf_range(RIVAL_MIN_SPEED, RIVAL_MAX_SPEED))
+		rival_lane_targets.append(rival.position.x)
+		rival_decision_timers.append(rng.randf_range(0.8, 2.0))
 
 func _build_finish_gate() -> void:
 	var finish_z := -TRACK_LENGTH
@@ -464,6 +468,8 @@ func _restart_race() -> void:
 	for index in range(rivals.size()):
 		rivals[index].position = Vector3([-5.8, 5.8, -1.9, 2.0, -5.8, 5.8, 0.0][index], 0.0, -float(index + 1) * 66.0)
 		rival_speeds[index] = rng.randf_range(RIVAL_MIN_SPEED, RIVAL_MAX_SPEED)
+		rival_lane_targets[index] = rivals[index].position.x
+		rival_decision_timers[index] = rng.randf_range(0.8, 2.0)
 	status_label.text = "READY  •  TAP GO"
 	status_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25))
 	collision_cooldown = 0.0
@@ -492,11 +498,49 @@ func _update_rivals(delta: float) -> void:
 		return
 	for index in range(rivals.size()):
 		var rival := rivals[index]
-		# Rival cars move forward more slowly than a fully boosted player.
-		rival.position.z -= rival_speeds[index] * delta
+		# Rivals scan nearby traffic and smoothly move toward a less crowded lane.
+		rival_decision_timers[index] -= delta
+		if rival_decision_timers[index] <= 0.0:
+			rival_lane_targets[index] = _choose_rival_lane(index)
+			rival_decision_timers[index] = rng.randf_range(1.4, 3.2)
+		rival.position.x = move_toward(rival.position.x, rival_lane_targets[index], 4.8 * delta)
+		# A small speed variation makes the pack feel less synchronized.
+		var target_speed := clampf(rival_speeds[index], RIVAL_MIN_SPEED, RIVAL_MAX_SPEED)
+		rival.position.z -= target_speed * delta
 		if rival.position.z > car.position.z + 24.0:
 			rival.position.z = car.position.z - rng.randf_range(150.0, 270.0)
-			rival.position.x = [-5.8, -1.9, 2.0, 5.8][rng.randi_range(0, 3)]
+			rival.position.x = [-6.0, -2.0, 2.0, 6.0][rng.randi_range(0, 3)]
+			rival_lane_targets[index] = rival.position.x
+			rival_decision_timers[index] = rng.randf_range(0.5, 1.5)
+
+func _choose_rival_lane(rival_index: int) -> float:
+	var lane_options: Array[float] = [-6.0, -2.0, 2.0, 6.0]
+	var best_lane: float = lane_options[0]
+	var best_score: float = 999.0
+	var rival := rivals[rival_index]
+	for lane in lane_options:
+		var score := 0.0
+		for other_index in range(rivals.size()):
+			if other_index == rival_index:
+				continue
+			var other := rivals[other_index]
+			var longitudinal_gap := absf(other.position.z - rival.position.z)
+			if longitudinal_gap < 26.0 and absf(other.position.x - lane) < 2.8:
+				score += 3.0
+			elif longitudinal_gap < 44.0 and absf(other.position.x - lane) < 2.8:
+				score += 1.0
+		# Treat the player as traffic too, so rivals attempt to pass rather than stack up.
+		var player_gap := absf(car.position.z - rival.position.z)
+		if player_gap < 30.0 and absf(car.position.x - lane) < 3.0:
+			score += 4.0
+		elif player_gap < 48.0 and absf(car.position.x - lane) < 3.0:
+			score += 1.5
+		# Prefer not to make unnecessary lane changes when two lanes are equally clear.
+		score += absf(rival.position.x - lane) * 0.08
+		if score < best_score:
+			best_score = score
+			best_lane = lane
+	return best_lane
 
 func _add_static_box(dimensions: Vector3, position_value: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
