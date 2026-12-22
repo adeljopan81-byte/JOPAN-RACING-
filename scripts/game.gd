@@ -1,0 +1,385 @@
+extends Node3D
+## JOPAN RACING — arcade driving prototype for Android and desktop.
+## World geometry is generated at runtime so the repository stays lightweight.
+
+const TRACK_LENGTH: float = 560.0
+const ROAD_WIDTH: float = 22.0
+const MAX_SPEED: float = 72.0
+const ACCELERATION: float = 25.0
+const BRAKING: float = 48.0
+const STEERING: float = 18.0
+
+var car: CharacterBody3D
+var car_visual: Node3D
+var camera_rig: Node3D
+var camera: Camera3D
+var speed_mps: float = 0.0
+var nitro: float = 100.0
+var distance_done: float = 0.0
+var race_finished: bool = false
+var touch_left: bool = false
+var touch_right: bool = false
+var touch_accel: bool = false
+var touch_brake: bool = false
+var touch_nitro: bool = false
+var speed_label: Label
+var distance_label: Label
+var status_label: Label
+var nitro_bar: ProgressBar
+var rng := RandomNumberGenerator.new()
+
+var mat_asphalt := StandardMaterial3D.new()
+var mat_line := StandardMaterial3D.new()
+var mat_barrier := StandardMaterial3D.new()
+var mat_car := StandardMaterial3D.new()
+var mat_glass := StandardMaterial3D.new()
+var mat_wheel := StandardMaterial3D.new()
+
+func _ready() -> void:
+	rng.seed = 20261222
+	_setup_materials()
+	_setup_world()
+	_build_track()
+	_build_player()
+	_build_opponents()
+	_build_finish_gate()
+	_build_hud()
+	_setup_input()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _setup_materials() -> void:
+	mat_asphalt.albedo_color = Color(0.075, 0.09, 0.12)
+	mat_asphalt.roughness = 0.94
+	mat_line.albedo_color = Color(0.88, 0.91, 0.94)
+	mat_line.roughness = 0.8
+	mat_barrier.albedo_color = Color(0.13, 0.22, 0.31)
+	mat_barrier.metallic = 0.35
+	mat_car.albedo_color = Color(0.0, 0.72, 0.95)
+	mat_car.metallic = 0.72
+	mat_car.roughness = 0.24
+	mat_glass.albedo_color = Color(0.025, 0.09, 0.14)
+	mat_glass.metallic = 0.35
+	mat_glass.roughness = 0.12
+	mat_wheel.albedo_color = Color(0.018, 0.022, 0.03)
+	mat_wheel.roughness = 0.98
+
+func _setup_world() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.035, 0.12, 0.23)
+	sky_mat.sky_horizon_color = Color(0.82, 0.48, 0.25)
+	sky_mat.ground_bottom_color = Color(0.12, 0.10, 0.09)
+	sky_mat.ground_horizon_color = Color(0.42, 0.29, 0.20)
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.64, 0.78)
+	env.ambient_light_energy = 0.7
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_env.environment = env
+	add_child(world_env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	sun.light_energy = 1.45
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _build_track() -> void:
+	_add_box(self, Vector3(ROAD_WIDTH, 0.3, TRACK_LENGTH + 180.0), Vector3(0, -0.18, -TRACK_LENGTH * 0.42), mat_asphalt)
+	_add_box(self, Vector3(250.0, 0.12, TRACK_LENGTH + 220.0), Vector3(0, -0.42, -TRACK_LENGTH * 0.42), _make_material(Color(0.36, 0.25, 0.16)))
+	for side in [-1.0, 1.0]:
+		_add_box(self, Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), Vector3(side * 11.5, 0.22, -TRACK_LENGTH * 0.42), mat_barrier)
+		_add_box(self, Vector3(0.16, 0.16, TRACK_LENGTH + 160.0), Vector3(side * 11.15, 0.72, -TRACK_LENGTH * 0.42), mat_line)
+	for mark_index in range(42):
+		var z := -float(mark_index) * 14.0 - 6.0
+		for lane_x in [-3.7, 3.7]:
+			_add_box(self, Vector3(0.16, 0.025, 6.0), Vector3(lane_x, 0.0, z), mat_line)
+		_add_box(self, Vector3(0.5, 0.035, 0.8), Vector3(0, 0.01, z - 5.0), _make_material(Color(0.95, 0.66, 0.18)))
+	_build_desert_city()
+
+func _build_desert_city() -> void:
+	var building_colors: Array[Color] = [
+		Color(0.42, 0.31, 0.23), Color(0.55, 0.39, 0.27),
+		Color(0.30, 0.36, 0.39), Color(0.62, 0.48, 0.34)
+	]
+	for index in range(52):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var z := -float(index) * 11.0 - 18.0
+		var width := rng.randf_range(7.0, 15.0)
+		var height := rng.randf_range(8.0, 28.0)
+		var depth := rng.randf_range(8.0, 17.0)
+		var building := _add_box(self, Vector3(width, height, depth), Vector3(side * rng.randf_range(22.0, 42.0), height * 0.5 - 0.35, z), _make_material(building_colors[rng.randi_range(0, building_colors.size() - 1)]))
+		building.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_add_box(self, Vector3(width * 0.82, 0.18, 0.2), Vector3(building.position.x, height * 0.68, z - depth * 0.51), _make_material(Color(0.06, 0.15, 0.20)))
+		if index % 3 == 0:
+			_add_box(self, Vector3(2.0, 1.0, 1.2), Vector3(side * 15.0, 0.5, z - 3.0), _make_material(Color(0.76, 0.42, 0.16)))
+
+func _build_player() -> void:
+	car = CharacterBody3D.new()
+	car.name = "PlayerCar"
+	car.position = Vector3(0, 0.42, 0)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.9, 1.25, 4.0)
+	collision.shape = shape
+	collision.position.y = 0.65
+	car.add_child(collision)
+	add_child(car)
+
+	car_visual = Node3D.new()
+	car_visual.name = "CarVisual"
+	car.add_child(car_visual)
+	_add_car_model(car_visual, Color(0.0, 0.72, 0.95), true)
+
+	camera_rig = Node3D.new()
+	camera_rig.position = Vector3(0, 5.4, 10.5)
+	add_child(camera_rig)
+	camera = Camera3D.new()
+	camera.position = Vector3(0, 1.2, 5.0)
+	camera.rotation_degrees.x = -13.0
+	camera.fov = 76.0
+	camera.current = true
+	camera_rig.add_child(camera)
+
+func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
+	var body_mat := _make_material(body_color, 0.68, 0.22)
+	var body := _add_box(parent, Vector3(1.95, 0.62, 4.1), Vector3(0, 0.72, 0), body_mat)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var cabin := _add_box(parent, Vector3(1.48, 0.72, 1.95), Vector3(0, 1.34, -0.18), mat_glass)
+	cabin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_box(parent, Vector3(1.78, 0.12, 0.5), Vector3(0, 0.56, -1.78), body_mat)
+	for x in [-0.98, 0.98]:
+		for z in [-1.32, 1.34]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.42
+			wheel_mesh.bottom_radius = 0.42
+			wheel_mesh.height = 0.32
+			wheel.mesh = wheel_mesh
+			wheel.material_override = mat_wheel
+			wheel.rotation_degrees.z = 90.0
+			wheel.position = Vector3(x, 0.42, z)
+			parent.add_child(wheel)
+	if player_car:
+		_add_box(parent, Vector3(1.55, 0.12, 0.16), Vector3(0, 1.45, 0.9), _make_material(Color(0.02, 0.04, 0.06)))
+		for x in [-0.62, 0.62]:
+			_add_box(parent, Vector3(0.32, 0.18, 0.08), Vector3(x, 0.78, -2.08), _make_material(Color(0.75, 0.94, 1.0), 0.0, 0.15))
+
+func _build_opponents() -> void:
+	var colors: Array[Color] = [Color(0.95, 0.27, 0.15), Color(0.98, 0.68, 0.12), Color(0.55, 0.34, 0.88), Color(0.82, 0.86, 0.91), Color(0.12, 0.72, 0.42)]
+	for i in range(7):
+		var rival := Node3D.new()
+		rival.position = Vector3([-5.8, 5.8, -1.9, 2.0, -5.8, 5.8, 0.0][i], 0.0, -float(i + 1) * 66.0)
+		add_child(rival)
+		_add_car_model(rival, colors[i % colors.size()], false)
+
+func _build_finish_gate() -> void:
+	var finish_z := -TRACK_LENGTH
+	for x in [-8.0, 8.0]:
+		_add_box(self, Vector3(0.7, 8.0, 0.7), Vector3(x, 4.0, finish_z), _make_material(Color(0.95, 0.72, 0.22), 0.35))
+	_add_box(self, Vector3(16.7, 0.75, 0.7), Vector3(0, 8.0, finish_z), _make_material(Color(0.02, 0.12, 0.18), 0.25))
+	for i in range(16):
+		var tile_color := Color.WHITE if i % 2 == 0 else Color(0.03, 0.04, 0.06)
+		_add_box(self, Vector3(1.0, 0.78, 0.08), Vector3(-7.5 + float(i) * 1.0, 8.0, finish_z - 0.38), _make_material(tile_color))
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+
+	var title := _make_label("JOPAN  /  RACING", 24, Color(0.88, 0.96, 1.0))
+	title.position = Vector2(28, 22)
+	title.size = Vector2(300, 38)
+	root.add_child(title)
+
+	speed_label = _make_label("000", 48, Color(0.0, 0.82, 1.0))
+	speed_label.position = Vector2(28, 68)
+	speed_label.size = Vector2(180, 58)
+	root.add_child(speed_label)
+	var unit := _make_label("KM/H", 14, Color(0.76, 0.84, 0.91))
+	unit.position = Vector2(34, 120)
+	root.add_child(unit)
+
+	distance_label = _make_label("DISTANCE  000 / 560 M", 16, Color(0.9, 0.94, 0.98))
+	distance_label.position = Vector2(28, 154)
+	distance_label.size = Vector2(280, 28)
+	root.add_child(distance_label)
+
+	status_label = _make_label("READY  •  TAP ACCELERATE", 18, Color(1.0, 0.72, 0.25))
+	status_label.position = Vector2(0, 28)
+	status_label.size = Vector2(420, 32)
+	status_label.anchor_left = 0.5
+	status_label.anchor_right = 0.5
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(status_label)
+
+	nitro_bar = ProgressBar.new()
+	nitro_bar.position = Vector2(28, 190)
+	nitro_bar.size = Vector2(210, 13)
+	nitro_bar.min_value = 0
+	nitro_bar.max_value = 100
+	nitro_bar.value = nitro
+	nitro_bar.show_percentage = false
+	root.add_child(nitro_bar)
+
+	_add_touch_button(root, "◀", Vector2(24, -112), Vector2(96, 88), "left")
+	_add_touch_button(root, "▶", Vector2(132, -112), Vector2(96, 88), "right")
+	_add_touch_button(root, "BRAKE", Vector2(-222, -112), Vector2(92, 88), "brake")
+	_add_touch_button(root, "GO", Vector2(-116, -112), Vector2(92, 88), "accel")
+	_add_touch_button(root, "N₂O", Vector2(-116, -218), Vector2(92, 76), "nitro")
+
+	var hint := _make_label("WASD / ARROWS  •  SPACE = NITRO", 12, Color(0.72, 0.8, 0.88))
+	hint.position = Vector2(28, -34)
+	hint.anchor_top = 1.0
+	hint.anchor_bottom = 1.0
+	hint.size = Vector2(340, 22)
+	root.add_child(hint)
+
+func _add_touch_button(root: Control, caption: String, offset: Vector2, button_size: Vector2, action: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.size = button_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.anchor_left = 1.0 if offset.x < 0 else 0.0
+	button.anchor_right = button.anchor_left
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = offset.x
+	button.offset_right = offset.x + button_size.x
+	button.offset_top = offset.y
+	button.offset_bottom = offset.y + button_size.y
+	button.add_theme_font_size_override("font_size", 19 if caption.length() < 4 else 14)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.025, 0.10, 0.16, 0.88)
+	normal.border_color = Color(0.0, 0.72, 0.95, 0.95)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(16)
+	button.add_theme_stylebox_override("normal", normal)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.0, 0.48, 0.68, 0.96)
+	button.add_theme_stylebox_override("pressed", pressed)
+	root.add_child(button)
+	button.button_down.connect(_set_touch_action.bind(action, true))
+	button.button_up.connect(_set_touch_action.bind(action, false))
+
+func _set_touch_action(action: String, pressed: bool) -> void:
+	match action:
+		"left": touch_left = pressed
+		"right": touch_right = pressed
+		"accel": touch_accel = pressed
+		"brake": touch_brake = pressed
+		"nitro": touch_nitro = pressed
+
+func _make_label(text_value: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text_value
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
+	label.add_theme_constant_override("shadow_offset_x", 2)
+	label.add_theme_constant_override("shadow_offset_y", 2)
+	return label
+
+func _setup_input() -> void:
+	_add_key_action("steer_left", [KEY_A, KEY_LEFT])
+	_add_key_action("steer_right", [KEY_D, KEY_RIGHT])
+	_add_key_action("accelerate", [KEY_W, KEY_UP])
+	_add_key_action("brake", [KEY_S, KEY_DOWN])
+	_add_key_action("nitro", [KEY_SPACE, KEY_SHIFT])
+
+func _add_key_action(action_name: String, keys: Array[int]) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	for keycode in keys:
+		var event := InputEventKey.new()
+		event.physical_keycode = keycode
+		InputMap.action_add_event(action_name, event)
+
+func _physics_process(delta: float) -> void:
+	if race_finished:
+		speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
+	else:
+		var accelerating := Input.is_action_pressed("accelerate") or touch_accel
+		var braking := Input.is_action_pressed("brake") or touch_brake
+		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
+		if accelerating:
+			speed_mps = move_toward(speed_mps, MAX_SPEED, ACCELERATION * delta)
+		else:
+			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
+		if braking:
+			speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
+		if using_nitro:
+			speed_mps = minf(speed_mps + 20.0 * delta, MAX_SPEED + 12.0)
+			nitro = maxf(nitro - 24.0 * delta, 0.0)
+		else:
+			nitro = minf(nitro + 5.0 * delta, 100.0)
+
+	var steering_input := Input.get_axis("steer_left", "steer_right")
+	if touch_left:
+		steering_input -= 1.0
+	if touch_right:
+		steering_input += 1.0
+	steering_input = clampf(steering_input, -1.0, 1.0)
+	car.velocity.x = move_toward(car.velocity.x, steering_input * 13.0, STEERING * delta)
+	car.velocity.z = -speed_mps
+	car.move_and_slide()
+	car.position.x = clampf(car.position.x, -8.6, 8.6)
+	car_visual.rotation.z = lerpf(car_visual.rotation.z, -steering_input * 0.11, 7.0 * delta)
+	car_visual.rotation.y = lerpf(car_visual.rotation.y, -steering_input * 0.07, 5.0 * delta)
+
+	distance_done = clampf(-car.position.z, 0.0, TRACK_LENGTH)
+	if distance_done >= TRACK_LENGTH and not race_finished:
+		race_finished = true
+		status_label.text = "FINISH  •  RACE COMPLETE"
+		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
+	_update_camera(delta)
+	_update_hud()
+
+func _process(delta: float) -> void:
+	if car == null:
+		return
+	# Keep the follow camera smooth without moving physics objects here.
+	if camera_rig != null:
+		var target := car.global_position + Vector3(0, 5.4, 10.5)
+		camera_rig.global_position = camera_rig.global_position.lerp(target, minf(6.0 * delta, 1.0))
+
+func _update_camera(_delta: float) -> void:
+	if camera == null:
+		return
+	var target_point := car.global_position + Vector3(0, 1.0, -12.0)
+	camera.look_at(target_point, Vector3.UP)
+
+func _update_hud() -> void:
+	speed_label.text = str(int(round(speed_mps * 3.6))).pad_zeros(3)
+	distance_label.text = "DISTANCE  %03d / 560 M" % int(distance_done)
+	nitro_bar.value = nitro
+	if not race_finished:
+		if speed_mps < 2.0:
+			status_label.text = "READY  •  TAP GO"
+		elif speed_mps > 70.0:
+			status_label.text = "NITRO  •  MAXIMUM ATTACK"
+		else:
+			status_label.text = "RACE IN PROGRESS"
+
+func _add_box(parent: Node3D, dimensions: Vector3, position_value: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = position_value
+	parent.add_child(instance)
+	return instance
+
+func _make_material(color: Color, metallic_value: float = 0.0, roughness_value: float = 0.8) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic_value
+	material.roughness = roughness_value
+	return material
