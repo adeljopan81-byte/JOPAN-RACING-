@@ -1,0 +1,45 @@
+# JOPAN RACING
+
+A lightweight 3D arcade racing prototype built with **Godot 4** and **GDScript**, targeting Android phones first.
+
+## Current playable prototype
+
+- Procedurally generated 3D desert-city road and roadside buildings.
+- Third-person chase camera.
+- Arcade acceleration, braking, steering and nitro boost.
+- Touch controls for Android, plus keyboard controls for desktop testing.
+- Opponent cars, a finish gate, speedometer, distance display and nitro meter.
+- Mobile-friendly Compatibility renderer and lightweight geometry.
+
+## Open the project
+
+1. Install Godot Engine 4.3 or newer.
+2. Download or clone this repository.
+3. Open the folder containing `project.godot` in Godot.
+4. Press **F6** to run the main scene or **F5** to run the project.
+
+## Controls
+
+| Action | Android | Desktop |
+|---|---|---|
+| Steer | ◀ / ▶ | A / D or arrows |
+| Accelerate | GO | W / Up |
+| Brake | BRAKE | S / Down |
+| Nitro | N₂O | Space / Shift |
+
+## Project status
+
+This is **Phase 1: a playable foundation**, not a finished commercial racing game. The current car and environment are procedural blockout art. The next milestones are: replace placeholder geometry with original optimized vehicle/environment assets, add real opponent AI and collision/race rules, tune driving physics on Android devices, add audio/VFX, then profile and export an APK.
+
+## Design and engineering references
+
+The implementation follows Godot 4 scene-tree, physics-step, typed GDScript, mobile-rendering and performance guidance. Reference skill sources reviewed during development:
+
+- [Godot skill — j4flmao/agent-skills](https://github.com/j4flmao/agent-skills/tree/bee4cfce58544ee4cb602cd12a4be61ee8956886/skills/game/godot)
+- [Godot GDScript skill — j4flmao/agent-skills](https://github.com/j4flmao/agent-skills/tree/bee4cfce58544ee4cb602cd12a4be61ee8956886/skills/game/game-development/godot-gdscript)
+
+The referenced skill repository declares an MIT license. This project is independently authored; the links are included as engineering references, not as a claim of endorsement.
+
+## License
+
+The JOPAN RACING prototype code is released under the MIT License. See [LICENSE](LICENSE).
