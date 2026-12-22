@@ -17,6 +17,7 @@ var camera_rig: Node3D
 var camera: Camera3D
 var nitro_particles: GPUParticles3D
 var drift_particles: GPUParticles3D
+var brake_lights: Array[MeshInstance3D] = []
 var impact_particles: GPUParticles3D
 var speed_mps: float = 0.0
 var nitro: float = 100.0
@@ -189,6 +190,26 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 		_add_box(parent, Vector3(1.55, 0.12, 0.16), Vector3(0, 1.45, 0.9), _make_material(Color(0.02, 0.04, 0.06)))
 		for x in [-0.62, 0.62]:
 			_add_box(parent, Vector3(0.32, 0.18, 0.08), Vector3(x, 0.78, -2.08), _make_material(Color(0.75, 0.94, 1.0), 0.0, 0.15))
+		var rear_light_material := _make_material(Color(0.28, 0.015, 0.02), 0.1, 0.25)
+		rear_light_material.emission_enabled = true
+		rear_light_material.emission = Color(0.8, 0.015, 0.025)
+		rear_light_material.emission_energy_multiplier = 0.7
+		for x in [-0.68, 0.68]:
+			var rear_light := _add_box(parent, Vector3(0.42, 0.16, 0.08), Vector3(x, 0.78, 2.08), rear_light_material)
+			brake_lights.append(rear_light)
+		var underglow_material := _make_material(Color(0.0, 0.55, 0.78), 0.15, 0.3)
+		underglow_material.emission_enabled = true
+		underglow_material.emission = Color(0.0, 0.48, 0.9)
+		underglow_material.emission_energy_multiplier = 1.15
+		_add_box(parent, Vector3(1.45, 0.035, 2.5), Vector3(0, 0.34, 0.0), underglow_material)
+
+func _set_brake_lights(active: bool) -> void:
+	for light in brake_lights:
+		if light == null:
+			continue
+		var material := light.material_override as StandardMaterial3D
+		if material != null:
+			material.emission_energy_multiplier = 2.8 if active else 0.7
 
 func _build_vehicle_effects() -> void:
 	# Lightweight GPU particles: short-lived exhaust boost and tire smoke.
@@ -432,11 +453,13 @@ func _add_key_action(action_name: String, keys: Array[int]) -> void:
 		InputMap.action_add_event(action_name, event)
 
 func _physics_process(delta: float) -> void:
+	var brake_active := false
 	if race_finished:
 		speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
 	else:
 		var accelerating := Input.is_action_pressed("accelerate") or touch_accel
 		var braking := Input.is_action_pressed("brake") or touch_brake
+		brake_active = braking
 		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
 		if accelerating:
 			speed_mps = move_toward(speed_mps, MAX_SPEED, ACCELERATION * delta)
@@ -450,6 +473,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			nitro = minf(nitro + 5.0 * delta, 100.0)
 
+	_set_brake_lights(brake_active)
 	var handbrake_pressed := Input.is_action_pressed("handbrake") or touch_drift
 	var nitro_requested := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0 and not race_finished
 	drifting = handbrake_pressed and speed_mps > 12.0 and not race_finished
