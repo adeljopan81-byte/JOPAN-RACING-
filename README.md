@@ -10,6 +10,7 @@ A lightweight 3D arcade racing prototype built with **Godot 4** and **GDScript**
 - Touch controls for Android, plus keyboard controls for desktop testing.
 - Seven moving rival cars, three checkpoint gates, a finish gate, live race position, speedometer, distance display and nitro meter.
 - Restart-race control that resets the player, nitro, checkpoints and rival starting positions.
+- Approximate rival impact detection with speed loss, lateral knockback and a short collision cooldown.
 - Mobile-friendly Compatibility renderer and lightweight geometry.
 
 ## Open the project
