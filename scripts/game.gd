@@ -35,6 +35,8 @@ var nitro_bar: ProgressBar
 var checkpoint_label: Label
 var rank_label: Label
 var checkpoint_index: int = 0
+var collision_cooldown: float = 0.0
+var collision_flash_time: float = 0.0
 var rng := RandomNumberGenerator.new()
 
 var mat_asphalt := StandardMaterial3D.new()
@@ -384,6 +386,8 @@ func _physics_process(delta: float) -> void:
 	car_visual.rotation.z = lerpf(car_visual.rotation.z, -steering_input * (0.18 if drifting else 0.11), 7.0 * delta)
 	car_visual.rotation.y = lerpf(car_visual.rotation.y, -steering_input * (0.14 if drifting else 0.07), 5.0 * delta)
 	_update_rivals(delta)
+	_check_rival_collisions(delta)
+	collision_flash_time = maxf(collision_flash_time - delta, 0.0)
 
 	distance_done = clampf(-car.position.z, 0.0, TRACK_LENGTH)
 	_update_race_progress()
@@ -414,7 +418,10 @@ func _update_hud() -> void:
 	checkpoint_label.text = "CHECKPOINT  %d / 3" % checkpoint_index
 	rank_label.text = "POSITION  %02d / 08" % _get_player_rank()
 	nitro_bar.value = nitro
-	if not race_finished:
+	if collision_flash_time > 0.0:
+		status_label.text = "IMPACT  •  SPEED REDUCED"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.32, 0.24))
+	elif not race_finished:
 		if speed_mps < 2.0:
 			status_label.text = "READY  •  TAP GO"
 		elif speed_mps > 70.0:
@@ -459,10 +466,30 @@ func _restart_race() -> void:
 		rival_speeds[index] = rng.randf_range(RIVAL_MIN_SPEED, RIVAL_MAX_SPEED)
 	status_label.text = "READY  •  TAP GO"
 	status_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25))
+	collision_cooldown = 0.0
+	collision_flash_time = 0.0
 	_update_camera(0.0)
 	_update_hud()
 
+func _check_rival_collisions(delta: float) -> void:
+	collision_cooldown = maxf(collision_cooldown - delta, 0.0)
+	if collision_cooldown > 0.0 or race_finished:
+		return
+	for rival in rivals:
+		var relative := rival.position - car.position
+		if absf(relative.x) < 2.05 and absf(relative.z) < 3.1:
+			speed_mps *= 0.52
+			car.velocity.x += -signf(relative.x) * 5.5
+			car.position.x = clampf(car.position.x - signf(relative.x) * 0.65, -8.6, 8.6)
+			collision_cooldown = 1.15
+			collision_flash_time = 0.9
+			status_label.text = "IMPACT  •  SPEED REDUCED"
+			status_label.add_theme_color_override("font_color", Color(1.0, 0.32, 0.24))
+			break
+
 func _update_rivals(delta: float) -> void:
+	if race_finished:
+		return
 	for index in range(rivals.size()):
 		var rival := rivals[index]
 		# Rival cars move forward more slowly than a fully boosted player.
