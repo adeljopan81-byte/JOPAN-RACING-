@@ -29,7 +29,7 @@ A lightweight 3D arcade racing prototype built with **Godot 4** and **GDScript**
 
 ## Project status
 
-This is **Phase 1: a playable foundation**, not a finished commercial racing game. The current car and environment are procedural blockout art. The next milestones are: replace placeholder geometry with original optimized vehicle/environment assets, add real opponent AI and collision/race rules, tune driving physics on Android devices, add audio/VFX, then profile and export an APK.
+This is an evolving prototype, not a finished commercial racing game. The current car and environment are procedural blockout art. The current branch includes arcade driving, touch controls, a basic drift mode, moving rival traffic, side barrier colliders, and a GitHub Actions headless validation workflow. Advanced opponent AI, vehicle-grade physics, final 3D assets, sound/VFX, Android device profiling, and APK export remain future work.
 
 ## Design and engineering references
 
