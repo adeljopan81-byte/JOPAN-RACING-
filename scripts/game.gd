@@ -15,6 +15,8 @@ var car: CharacterBody3D
 var car_visual: Node3D
 var camera_rig: Node3D
 var camera: Camera3D
+var nitro_particles: GPUParticles3D
+var drift_particles: GPUParticles3D
 var speed_mps: float = 0.0
 var nitro: float = 100.0
 var distance_done: float = 0.0
@@ -150,6 +152,7 @@ func _build_player() -> void:
 	car_visual.name = "CarVisual"
 	car.add_child(car_visual)
 	_add_car_model(car_visual, Color(0.0, 0.72, 0.95), true)
+	_build_vehicle_effects()
 
 	camera_rig = Node3D.new()
 	camera_rig.position = Vector3(0, 5.4, 10.5)
@@ -184,6 +187,54 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 		_add_box(parent, Vector3(1.55, 0.12, 0.16), Vector3(0, 1.45, 0.9), _make_material(Color(0.02, 0.04, 0.06)))
 		for x in [-0.62, 0.62]:
 			_add_box(parent, Vector3(0.32, 0.18, 0.08), Vector3(x, 0.78, -2.08), _make_material(Color(0.75, 0.94, 1.0), 0.0, 0.15))
+
+func _build_vehicle_effects() -> void:
+	# Lightweight GPU particles: short-lived exhaust boost and tire smoke.
+	var nitro_material := ParticleProcessMaterial.new()
+	nitro_material.direction = Vector3(0.0, 0.12, 1.0)
+	nitro_material.spread = 13.0
+	nitro_material.initial_velocity_min = 5.0
+	nitro_material.initial_velocity_max = 9.0
+	nitro_material.gravity = Vector3(0.0, 0.4, 0.0)
+	nitro_material.scale_min = 0.12
+	nitro_material.scale_max = 0.28
+	nitro_material.color = Color(0.12, 0.78, 1.0, 0.9)
+	nitro_particles = GPUParticles3D.new()
+	nitro_particles.name = "NitroExhaust"
+	nitro_particles.position = Vector3(0.0, 0.55, 2.05)
+	nitro_particles.amount = 36
+	nitro_particles.lifetime = 0.42
+	nitro_particles.explosiveness = 0.0
+	nitro_particles.emitting = false
+	nitro_particles.process_material = nitro_material
+	var nitro_sphere := SphereMesh.new()
+	nitro_sphere.radius = 0.16
+	nitro_sphere.height = 0.32
+	nitro_particles.draw_pass_1 = nitro_sphere
+	car_visual.add_child(nitro_particles)
+
+	var smoke_material := ParticleProcessMaterial.new()
+	smoke_material.direction = Vector3(0.0, 1.0, 0.0)
+	smoke_material.spread = 38.0
+	smoke_material.initial_velocity_min = 0.7
+	smoke_material.initial_velocity_max = 2.2
+	smoke_material.gravity = Vector3(0.0, 0.65, 0.0)
+	smoke_material.scale_min = 0.22
+	smoke_material.scale_max = 0.48
+	smoke_material.color = Color(0.68, 0.72, 0.76, 0.42)
+	drift_particles = GPUParticles3D.new()
+	drift_particles.name = "DriftTireSmoke"
+	drift_particles.position = Vector3(0.0, 0.38, 1.45)
+	drift_particles.amount = 44
+	drift_particles.lifetime = 0.85
+	drift_particles.explosiveness = 0.0
+	drift_particles.emitting = false
+	drift_particles.process_material = smoke_material
+	var smoke_sphere := SphereMesh.new()
+	smoke_sphere.radius = 0.2
+	smoke_sphere.height = 0.4
+	drift_particles.draw_pass_1 = smoke_sphere
+	car_visual.add_child(drift_particles)
 
 func _build_opponents() -> void:
 	var colors: Array[Color] = [Color(0.95, 0.27, 0.15), Color(0.98, 0.68, 0.12), Color(0.55, 0.34, 0.88), Color(0.82, 0.86, 0.91), Color(0.12, 0.72, 0.42)]
@@ -374,7 +425,12 @@ func _physics_process(delta: float) -> void:
 			nitro = minf(nitro + 5.0 * delta, 100.0)
 
 	var handbrake_pressed := Input.is_action_pressed("handbrake") or touch_drift
-	drifting = handbrake_pressed and speed_mps > 12.0
+	var nitro_requested := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0 and not race_finished
+	drifting = handbrake_pressed and speed_mps > 12.0 and not race_finished
+	if nitro_particles != null:
+		nitro_particles.emitting = nitro_requested
+	if drift_particles != null:
+		drift_particles.emitting = drifting and absf(car.velocity.x) > 1.4
 	var steering_input := Input.get_axis("steer_left", "steer_right")
 	if touch_left:
 		steering_input -= 1.0
@@ -428,6 +484,11 @@ func _update_camera(_delta: float) -> void:
 		return
 	var target_point := car.global_position + Vector3(0, 1.0, -12.0)
 	camera.look_at(target_point, Vector3.UP)
+	var speed_ratio := clampf(speed_mps / (MAX_SPEED + 12.0), 0.0, 1.0)
+	var target_fov := 76.0 + speed_ratio * 5.0
+	if (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0:
+		target_fov += 3.0
+	camera.fov = lerpf(camera.fov, target_fov, 4.0 * get_physics_process_delta_time())
 
 func _update_hud() -> void:
 	speed_label.text = str(int(round(speed_mps * 3.6))).pad_zeros(3)
