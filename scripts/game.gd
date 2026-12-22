@@ -223,6 +223,11 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 	# Four performance wheels with metallic rims, hubs and visible spokes.
 	for x in [-0.99, 0.99]:
 		for z in [-1.34, 1.38]:
+			var wheel_mount := Node3D.new()
+			wheel_mount.name = "WheelAssembly"
+			wheel_mount.position = Vector3(x, 0.42, z)
+			parent.add_child(wheel_mount)
+			wheel_assemblies.append(wheel_mount)
 			var wheel := MeshInstance3D.new()
 			var wheel_mesh := CylinderMesh.new()
 			wheel_mesh.top_radius = 0.43
@@ -231,8 +236,7 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 			wheel.mesh = wheel_mesh
 			wheel.material_override = mat_wheel
 			wheel.rotation_degrees.z = 90.0
-			wheel.position = Vector3(x, 0.42, z)
-			parent.add_child(wheel)
+			wheel_mount.add_child(wheel)
 			var rim := MeshInstance3D.new()
 			var rim_mesh := CylinderMesh.new()
 			rim_mesh.top_radius = 0.285
@@ -251,10 +255,10 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 			hub.mesh = hub_mesh
 			hub.material_override = trim_mat
 			hub.rotation_degrees.z = 90.0
-			hub.position = Vector3(x + signf(x) * 0.025, 0.42, z)
-			parent.add_child(hub)
+			hub.position = Vector3(signf(x) * 0.025, 0.0, 0.0)
+			wheel_mount.add_child(hub)
 			for spoke_index in range(5):
-				var spoke := _add_box(parent, Vector3(0.035, 0.31, 0.055), Vector3(x + signf(x) * 0.205, 0.42, z), carbon_mat)
+				var spoke := _add_box(wheel_mount, Vector3(0.035, 0.31, 0.055), Vector3(signf(x) * 0.205, 0.0, 0.0), carbon_mat)
 				spoke.rotation.x = float(spoke_index) * TAU / 5.0
 	# Mirrors and a dramatic rear wing.
 	for side in [-1.0, 1.0]:
@@ -585,6 +589,13 @@ func _physics_process(delta: float) -> void:
 		speed_mps = maxf(speed_mps - 2.2 * delta, 12.0)
 	car.velocity.z = -speed_mps
 	car.move_and_slide()
+	# Rotate complete wheel assemblies with vehicle speed; front wheels also steer.
+	for wheel_index in range(wheel_assemblies.size()):
+		var wheel_mount := wheel_assemblies[wheel_index]
+		wheel_mount.rotate_object_local(Vector3.RIGHT, speed_mps * delta / 0.43)
+		var is_front_wheel := wheel_index % 4 < 2
+		var steer_angle := -steering_input * 0.22 if is_front_wheel else 0.0
+		wheel_mount.rotation.y = lerpf(wheel_mount.rotation.y, steer_angle, 8.0 * delta)
 	var edge_limit := 8.6
 	if absf(car.position.x) > edge_limit:
 		car.position.x = clampf(car.position.x, -edge_limit, edge_limit)
@@ -676,6 +687,8 @@ func _restart_race() -> void:
 	car.velocity = Vector3.ZERO
 	car.rotation = Vector3.ZERO
 	car_visual.rotation = Vector3.ZERO
+	for wheel_mount in wheel_assemblies:
+		wheel_mount.rotation = Vector3.ZERO
 	for index in range(rivals.size()):
 		rivals[index].position = Vector3([-5.8, 5.8, -1.9, 2.0, -5.8, 5.8, 0.0][index], 0.0, -float(index + 1) * 66.0)
 		rival_speeds[index] = rng.randf_range(RIVAL_MIN_SPEED, RIVAL_MAX_SPEED)
