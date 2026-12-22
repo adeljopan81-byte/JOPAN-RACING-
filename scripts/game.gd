@@ -8,6 +8,8 @@ const MAX_SPEED: float = 72.0
 const ACCELERATION: float = 25.0
 const BRAKING: float = 48.0
 const STEERING: float = 18.0
+const RIVAL_MIN_SPEED: float = 34.0
+const RIVAL_MAX_SPEED: float = 58.0
 
 var car: CharacterBody3D
 var car_visual: Node3D
@@ -22,6 +24,10 @@ var touch_right: bool = false
 var touch_accel: bool = false
 var touch_brake: bool = false
 var touch_nitro: bool = false
+var touch_drift: bool = false
+var drifting: bool = false
+var rivals: Array[Node3D] = []
+var rival_speeds: Array[float] = []
 var speed_label: Label
 var distance_label: Label
 var status_label: Label
@@ -92,7 +98,9 @@ func _build_track() -> void:
 	_add_box(self, Vector3(ROAD_WIDTH, 0.3, TRACK_LENGTH + 180.0), Vector3(0, -0.18, -TRACK_LENGTH * 0.42), mat_asphalt)
 	_add_box(self, Vector3(250.0, 0.12, TRACK_LENGTH + 220.0), Vector3(0, -0.42, -TRACK_LENGTH * 0.42), _make_material(Color(0.36, 0.25, 0.16)))
 	for side in [-1.0, 1.0]:
-		_add_box(self, Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), Vector3(side * 11.5, 0.22, -TRACK_LENGTH * 0.42), mat_barrier)
+		var barrier_pos := Vector3(side * 11.5, 0.22, -TRACK_LENGTH * 0.42)
+		_add_box(self, Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), barrier_pos, mat_barrier)
+		_add_static_box(Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), barrier_pos)
 		_add_box(self, Vector3(0.16, 0.16, TRACK_LENGTH + 160.0), Vector3(side * 11.15, 0.72, -TRACK_LENGTH * 0.42), mat_line)
 	for mark_index in range(42):
 		var z := -float(mark_index) * 14.0 - 6.0
@@ -173,9 +181,12 @@ func _build_opponents() -> void:
 	var colors: Array[Color] = [Color(0.95, 0.27, 0.15), Color(0.98, 0.68, 0.12), Color(0.55, 0.34, 0.88), Color(0.82, 0.86, 0.91), Color(0.12, 0.72, 0.42)]
 	for i in range(7):
 		var rival := Node3D.new()
+		rival.name = "Rival_%02d" % (i + 1)
 		rival.position = Vector3([-5.8, 5.8, -1.9, 2.0, -5.8, 5.8, 0.0][i], 0.0, -float(i + 1) * 66.0)
 		add_child(rival)
 		_add_car_model(rival, colors[i % colors.size()], false)
+		rivals.append(rival)
+		rival_speeds.append(rng.randf_range(RIVAL_MIN_SPEED, RIVAL_MAX_SPEED))
 
 func _build_finish_gate() -> void:
 	var finish_z := -TRACK_LENGTH
@@ -233,6 +244,7 @@ func _build_hud() -> void:
 	_add_touch_button(root, "BRAKE", Vector2(-222, -112), Vector2(92, 88), "brake")
 	_add_touch_button(root, "GO", Vector2(-116, -112), Vector2(92, 88), "accel")
 	_add_touch_button(root, "N₂O", Vector2(-116, -218), Vector2(92, 76), "nitro")
+	_add_touch_button(root, "DRIFT", Vector2(-222, -218), Vector2(92, 76), "drift")
 
 	var hint := _make_label("WASD / ARROWS  •  SPACE = NITRO", 12, Color(0.72, 0.8, 0.88))
 	hint.position = Vector2(28, -34)
@@ -275,6 +287,7 @@ func _set_touch_action(action: String, pressed: bool) -> void:
 		"accel": touch_accel = pressed
 		"brake": touch_brake = pressed
 		"nitro": touch_nitro = pressed
+		"drift": touch_drift = pressed
 
 func _make_label(text_value: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -292,6 +305,7 @@ func _setup_input() -> void:
 	_add_key_action("accelerate", [KEY_W, KEY_UP])
 	_add_key_action("brake", [KEY_S, KEY_DOWN])
 	_add_key_action("nitro", [KEY_SPACE, KEY_SHIFT])
+	_add_key_action("handbrake", [KEY_CTRL, KEY_X])
 
 func _add_key_action(action_name: String, keys: Array[int]) -> void:
 	if not InputMap.has_action(action_name):
@@ -320,18 +334,23 @@ func _physics_process(delta: float) -> void:
 		else:
 			nitro = minf(nitro + 5.0 * delta, 100.0)
 
+	var handbrake_pressed := Input.is_action_pressed("handbrake") or touch_drift
+	drifting = handbrake_pressed and speed_mps > 12.0
 	var steering_input := Input.get_axis("steer_left", "steer_right")
 	if touch_left:
 		steering_input -= 1.0
 	if touch_right:
 		steering_input += 1.0
 	steering_input = clampf(steering_input, -1.0, 1.0)
-	car.velocity.x = move_toward(car.velocity.x, steering_input * 13.0, STEERING * delta)
+	var lateral_target := steering_input * (17.0 if drifting else 11.0)
+	var lateral_response := STEERING * (0.48 if drifting else 1.0)
+	car.velocity.x = move_toward(car.velocity.x, lateral_target, lateral_response * delta)
 	car.velocity.z = -speed_mps
 	car.move_and_slide()
 	car.position.x = clampf(car.position.x, -8.6, 8.6)
-	car_visual.rotation.z = lerpf(car_visual.rotation.z, -steering_input * 0.11, 7.0 * delta)
-	car_visual.rotation.y = lerpf(car_visual.rotation.y, -steering_input * 0.07, 5.0 * delta)
+	car_visual.rotation.z = lerpf(car_visual.rotation.z, -steering_input * (0.18 if drifting else 0.11), 7.0 * delta)
+	car_visual.rotation.y = lerpf(car_visual.rotation.y, -steering_input * (0.14 if drifting else 0.07), 5.0 * delta)
+	_update_rivals(delta)
 
 	distance_done = clampf(-car.position.z, 0.0, TRACK_LENGTH)
 	if distance_done >= TRACK_LENGTH and not race_finished:
@@ -364,8 +383,30 @@ func _update_hud() -> void:
 			status_label.text = "READY  •  TAP GO"
 		elif speed_mps > 70.0:
 			status_label.text = "NITRO  •  MAXIMUM ATTACK"
+		elif drifting:
+			status_label.text = "DRIFT  •  HOLD YOUR LINE"
 		else:
 			status_label.text = "RACE IN PROGRESS"
+
+func _update_rivals(delta: float) -> void:
+	for index in range(rivals.size()):
+		var rival := rivals[index]
+		# Rival cars move forward more slowly than a fully boosted player.
+		rival.position.z -= rival_speeds[index] * delta
+		if rival.position.z > car.position.z + 24.0:
+			rival.position.z = car.position.z - rng.randf_range(150.0, 270.0)
+			rival.position.x = [-5.8, -1.9, 2.0, 5.8][rng.randi_range(0, 3)]
+
+func _add_static_box(dimensions: Vector3, position_value: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.position = position_value
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+	return body
 
 func _add_box(parent: Node3D, dimensions: Vector3, position_value: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
