@@ -381,14 +381,27 @@ func _physics_process(delta: float) -> void:
 	if touch_right:
 		steering_input += 1.0
 	steering_input = clampf(steering_input, -1.0, 1.0)
-	var lateral_target := steering_input * (17.0 if drifting else 11.0)
-	var lateral_response := STEERING * (0.48 if drifting else 1.0)
-	car.velocity.x = move_toward(car.velocity.x, lateral_target, lateral_response * delta)
+	# Speed-sensitive lateral grip: the car needs more room to change direction at high speed.
+	var normal_lateral_speed := 4.5 + speed_mps * 0.095
+	var drift_lateral_speed := 5.5 + speed_mps * 0.15
+	var lateral_target := steering_input * (drift_lateral_speed if drifting else normal_lateral_speed)
+	var lateral_grip := (3.2 + speed_mps * 0.025) if drifting else (8.0 + speed_mps * 0.07)
+	car.velocity.x = move_toward(car.velocity.x, lateral_target, lateral_grip * delta)
+	if drifting:
+		# Handbrake drift trades a little speed for a wider, looser slide.
+		speed_mps = maxf(speed_mps - 2.2 * delta, 12.0)
 	car.velocity.z = -speed_mps
 	car.move_and_slide()
-	car.position.x = clampf(car.position.x, -8.6, 8.6)
-	car_visual.rotation.z = lerpf(car_visual.rotation.z, -steering_input * (0.18 if drifting else 0.11), 7.0 * delta)
-	car_visual.rotation.y = lerpf(car_visual.rotation.y, -steering_input * (0.14 if drifting else 0.07), 5.0 * delta)
+	var edge_limit := 8.6
+	if absf(car.position.x) > edge_limit:
+		car.position.x = clampf(car.position.x, -edge_limit, edge_limit)
+		car.velocity.x *= -0.22
+		speed_mps = maxf(speed_mps - 8.0 * delta, 0.0)
+	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.32, 0.32)
+	var body_roll := -steering_input * (0.16 if drifting else 0.10)
+	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll, 6.5 * delta)
+	var body_yaw := -steering_input * (0.12 if drifting else 0.055) - slip_angle * (0.65 if drifting else 0.22)
+	car_visual.rotation.y = lerpf(car_visual.rotation.y, body_yaw, 5.5 * delta)
 	_update_rivals(delta)
 	_check_rival_collisions(delta)
 	collision_flash_time = maxf(collision_flash_time - delta, 0.0)
