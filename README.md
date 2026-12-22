@@ -8,7 +8,8 @@ A lightweight 3D arcade racing prototype built with **Godot 4** and **GDScript**
 - Third-person chase camera.
 - Arcade acceleration, braking, steering and nitro boost.
 - Touch controls for Android, plus keyboard controls for desktop testing.
-- Opponent cars, a finish gate, speedometer, distance display and nitro meter.
+- Seven moving rival cars, three checkpoint gates, a finish gate, live race position, speedometer, distance display and nitro meter.
+- Restart-race control that resets the player, nitro, checkpoints and rival starting positions.
 - Mobile-friendly Compatibility renderer and lightweight geometry.
 
 ## Open the project
@@ -29,7 +30,7 @@ A lightweight 3D arcade racing prototype built with **Godot 4** and **GDScript**
 
 ## Project status
 
-This is an evolving prototype, not a finished commercial racing game. The current car and environment are procedural blockout art. The current branch includes arcade driving, touch controls, a basic drift mode, moving rival traffic, side barrier colliders, and a GitHub Actions headless validation workflow. Advanced opponent AI, vehicle-grade physics, final 3D assets, sound/VFX, Android device profiling, and APK export remain future work.
+This is an evolving prototype, not a finished commercial racing game. The current car and environment are procedural blockout art. The current branch includes arcade driving, touch controls, a basic drift mode, moving rival traffic, side barrier colliders, three checkpoints, live position ranking, race restart, and a GitHub Actions headless validation workflow. The latest workflow run passed; the game has not yet been manually launched in Godot or tested on a physical Android device. Advanced opponent AI, vehicle-grade physics, final 3D assets, sound/VFX, Android device profiling, and APK export remain future work.
 
 ## Design and engineering references
 
