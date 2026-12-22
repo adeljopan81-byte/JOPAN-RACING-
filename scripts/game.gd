@@ -32,6 +32,9 @@ var speed_label: Label
 var distance_label: Label
 var status_label: Label
 var nitro_bar: ProgressBar
+var checkpoint_label: Label
+var rank_label: Label
+var checkpoint_index: int = 0
 var rng := RandomNumberGenerator.new()
 
 var mat_asphalt := StandardMaterial3D.new()
@@ -49,6 +52,7 @@ func _ready() -> void:
 	_build_player()
 	_build_opponents()
 	_build_finish_gate()
+	_build_checkpoints()
 	_build_hud()
 	_setup_input()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -197,6 +201,14 @@ func _build_finish_gate() -> void:
 		var tile_color := Color.WHITE if i % 2 == 0 else Color(0.03, 0.04, 0.06)
 		_add_box(self, Vector3(1.0, 0.78, 0.08), Vector3(-7.5 + float(i) * 1.0, 8.0, finish_z - 0.38), _make_material(tile_color))
 
+func _build_checkpoints() -> void:
+	var checkpoint_material := _make_material(Color(0.0, 0.72, 0.95), 0.25, 0.3)
+	for checkpoint_distance in [140.0, 280.0, 420.0]:
+		var checkpoint_z := -checkpoint_distance
+		for side_x in [-8.0, 8.0]:
+			_add_box(self, Vector3(0.35, 4.8, 0.35), Vector3(side_x, 2.4, checkpoint_z), checkpoint_material)
+		_add_box(self, Vector3(16.0, 0.28, 0.35), Vector3(0, 4.8, checkpoint_z), checkpoint_material)
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -222,6 +234,16 @@ func _build_hud() -> void:
 	distance_label.size = Vector2(280, 28)
 	root.add_child(distance_label)
 
+	checkpoint_label = _make_label("CHECKPOINT  0 / 3", 14, Color(0.0, 0.82, 1.0))
+	checkpoint_label.position = Vector2(28, 184)
+	checkpoint_label.size = Vector2(230, 24)
+	root.add_child(checkpoint_label)
+
+	rank_label = _make_label("POSITION  08 / 08", 14, Color(1.0, 0.82, 0.38))
+	rank_label.position = Vector2(28, 210)
+	rank_label.size = Vector2(230, 24)
+	root.add_child(rank_label)
+
 	status_label = _make_label("READY  •  TAP ACCELERATE", 18, Color(1.0, 0.72, 0.25))
 	status_label.position = Vector2(0, 28)
 	status_label.size = Vector2(420, 32)
@@ -231,7 +253,7 @@ func _build_hud() -> void:
 	root.add_child(status_label)
 
 	nitro_bar = ProgressBar.new()
-	nitro_bar.position = Vector2(28, 190)
+	nitro_bar.position = Vector2(28, 242)
 	nitro_bar.size = Vector2(210, 13)
 	nitro_bar.min_value = 0
 	nitro_bar.max_value = 100
@@ -245,6 +267,17 @@ func _build_hud() -> void:
 	_add_touch_button(root, "GO", Vector2(-116, -112), Vector2(92, 88), "accel")
 	_add_touch_button(root, "N₂O", Vector2(-116, -218), Vector2(92, 76), "nitro")
 	_add_touch_button(root, "DRIFT", Vector2(-222, -218), Vector2(92, 76), "drift")
+
+	var restart_button := Button.new()
+	restart_button.text = "RESTART"
+	restart_button.position = Vector2(-154, 22)
+	restart_button.size = Vector2(126, 42)
+	restart_button.anchor_left = 1.0
+	restart_button.anchor_right = 1.0
+	restart_button.add_theme_font_size_override("font_size", 14)
+	restart_button.focus_mode = Control.FOCUS_NONE
+	root.add_child(restart_button)
+	restart_button.pressed.connect(_restart_race)
 
 	var hint := _make_label("WASD / ARROWS  •  SPACE = NITRO", 12, Color(0.72, 0.8, 0.88))
 	hint.position = Vector2(28, -34)
@@ -353,9 +386,10 @@ func _physics_process(delta: float) -> void:
 	_update_rivals(delta)
 
 	distance_done = clampf(-car.position.z, 0.0, TRACK_LENGTH)
+	_update_race_progress()
 	if distance_done >= TRACK_LENGTH and not race_finished:
 		race_finished = true
-		status_label.text = "FINISH  •  RACE COMPLETE"
+		status_label.text = "FINISH  •  POSITION %02d / 08" % _get_player_rank()
 		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
 	_update_camera(delta)
 	_update_hud()
@@ -377,6 +411,8 @@ func _update_camera(_delta: float) -> void:
 func _update_hud() -> void:
 	speed_label.text = str(int(round(speed_mps * 3.6))).pad_zeros(3)
 	distance_label.text = "DISTANCE  %03d / 560 M" % int(distance_done)
+	checkpoint_label.text = "CHECKPOINT  %d / 3" % checkpoint_index
+	rank_label.text = "POSITION  %02d / 08" % _get_player_rank()
 	nitro_bar.value = nitro
 	if not race_finished:
 		if speed_mps < 2.0:
@@ -387,6 +423,44 @@ func _update_hud() -> void:
 			status_label.text = "DRIFT  •  HOLD YOUR LINE"
 		else:
 			status_label.text = "RACE IN PROGRESS"
+
+func _update_race_progress() -> void:
+	var checkpoint_distances: Array[float] = [140.0, 280.0, 420.0]
+	while checkpoint_index < checkpoint_distances.size() and distance_done >= checkpoint_distances[checkpoint_index]:
+		checkpoint_index += 1
+
+func _get_player_rank() -> int:
+	var rank := 1
+	for rival in rivals:
+		var rival_distance := clampf(-rival.position.z, 0.0, TRACK_LENGTH)
+		if rival_distance > distance_done:
+			rank += 1
+	return rank
+
+func _restart_race() -> void:
+	race_finished = false
+	speed_mps = 0.0
+	nitro = 100.0
+	distance_done = 0.0
+	checkpoint_index = 0
+	drifting = false
+	touch_left = false
+	touch_right = false
+	touch_accel = false
+	touch_brake = false
+	touch_nitro = false
+	touch_drift = false
+	car.position = Vector3(0, 0.42, 0)
+	car.velocity = Vector3.ZERO
+	car.rotation = Vector3.ZERO
+	car_visual.rotation = Vector3.ZERO
+	for index in range(rivals.size()):
+		rivals[index].position = Vector3([-5.8, 5.8, -1.9, 2.0, -5.8, 5.8, 0.0][index], 0.0, -float(index + 1) * 66.0)
+		rival_speeds[index] = rng.randf_range(RIVAL_MIN_SPEED, RIVAL_MAX_SPEED)
+	status_label.text = "READY  •  TAP GO"
+	status_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25))
+	_update_camera(0.0)
+	_update_hud()
 
 func _update_rivals(delta: float) -> void:
 	for index in range(rivals.size()):
