@@ -168,40 +168,103 @@ func _build_player() -> void:
 	camera_rig.add_child(camera)
 
 func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
-	var body_mat := _make_material(body_color, 0.68, 0.22)
-	var body := _add_box(parent, Vector3(1.95, 0.62, 4.1), Vector3(0, 0.72, 0), body_mat)
+	# Layered procedural supercar body: low nose, sculpted shoulders, canopy and aero kit.
+	var body_mat := _make_material(body_color, 0.78, 0.19)
+	var dark_mat := _make_material(Color(0.012, 0.022, 0.032), 0.48, 0.28)
+	var carbon_mat := _make_material(Color(0.025, 0.035, 0.045), 0.62, 0.3)
+	var trim_mat := _make_material(Color(0.0, 0.78, 1.0) if player_car else body_color.lightened(0.22), 0.5, 0.2)
+	var glass_mat := _make_material(Color(0.012, 0.055, 0.082), 0.62, 0.1)
+	var body := _add_box(parent, Vector3(1.98, 0.52, 4.25), Vector3(0, 0.68, 0), body_mat)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var cabin := _add_box(parent, Vector3(1.48, 0.72, 1.95), Vector3(0, 1.34, -0.18), mat_glass)
+	# Long low bonnet and front splitter.
+	_add_box(parent, Vector3(1.78, 0.20, 1.28), Vector3(0, 0.91, -1.42), body_mat)
+	_add_box(parent, Vector3(1.92, 0.10, 0.48), Vector3(0, 0.48, -2.02), carbon_mat)
+	_add_box(parent, Vector3(1.54, 0.07, 0.22), Vector3(0, 0.43, -2.22), trim_mat)
+	# Wide rear shoulders and side skirts make the silhouette feel planted.
+	for side in [-1.0, 1.0]:
+		var shoulder := _add_box(parent, Vector3(0.28, 0.34, 2.85), Vector3(side * 0.86, 0.72, 0.28), body_mat)
+		shoulder.rotation.z = side * -0.035
+		_add_box(parent, Vector3(0.13, 0.16, 2.55), Vector3(side * 0.99, 0.43, 0.12), carbon_mat)
+		_add_box(parent, Vector3(0.045, 0.055, 1.35), Vector3(side * 1.055, 0.53, -0.05), trim_mat)
+		_add_box(parent, Vector3(0.18, 0.12, 0.48), Vector3(side * 0.91, 0.88, -1.55), body_mat)
+	# Low racing canopy, panoramic windscreen and rear glass.
+	var cabin := _add_box(parent, Vector3(1.43, 0.62, 1.88), Vector3(0, 1.22, -0.12), glass_mat)
+	cabin.rotation.x = -0.035
 	cabin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	_add_box(parent, Vector3(1.78, 0.12, 0.5), Vector3(0, 0.56, -1.78), body_mat)
-	for x in [-0.98, 0.98]:
-		for z in [-1.32, 1.34]:
+	_add_box(parent, Vector3(1.48, 0.12, 0.48), Vector3(0, 1.50, -0.77), body_mat)
+	_add_box(parent, Vector3(1.48, 0.11, 0.42), Vector3(0, 1.48, 0.63), body_mat)
+	_add_box(parent, Vector3(1.52, 0.09, 0.12), Vector3(0, 1.53, -0.22), carbon_mat)
+	# Hood vents, front air intakes and rear diffuser.
+	for side in [-1.0, 1.0]:
+		_add_box(parent, Vector3(0.34, 0.035, 0.48), Vector3(side * 0.55, 1.025, -1.35), carbon_mat)
+		_add_box(parent, Vector3(0.48, 0.18, 0.07), Vector3(side * 0.58, 0.62, -2.12), dark_mat)
+		_add_box(parent, Vector3(0.07, 0.055, 0.36), Vector3(side * 0.73, 0.69, -2.17), trim_mat)
+	_add_box(parent, Vector3(1.46, 0.13, 0.12), Vector3(0, 0.52, 2.12), carbon_mat)
+	for x in [-0.48, -0.16, 0.16, 0.48]:
+		_add_box(parent, Vector3(0.055, 0.18, 0.38), Vector3(x, 0.43, 2.02), carbon_mat)
+	# Four performance wheels with metallic rims, hubs and visible spokes.
+	for x in [-0.99, 0.99]:
+		for z in [-1.34, 1.38]:
 			var wheel := MeshInstance3D.new()
 			var wheel_mesh := CylinderMesh.new()
-			wheel_mesh.top_radius = 0.42
-			wheel_mesh.bottom_radius = 0.42
-			wheel_mesh.height = 0.32
+			wheel_mesh.top_radius = 0.43
+			wheel_mesh.bottom_radius = 0.43
+			wheel_mesh.height = 0.34
 			wheel.mesh = wheel_mesh
 			wheel.material_override = mat_wheel
 			wheel.rotation_degrees.z = 90.0
 			wheel.position = Vector3(x, 0.42, z)
 			parent.add_child(wheel)
+			var rim := MeshInstance3D.new()
+			var rim_mesh := CylinderMesh.new()
+			rim_mesh.top_radius = 0.285
+			rim_mesh.bottom_radius = 0.285
+			rim_mesh.height = 0.355
+			rim.mesh = rim_mesh
+			rim.material_override = _make_material(Color(0.48, 0.57, 0.65), 0.88, 0.18)
+			rim.rotation_degrees.z = 90.0
+			trim.position = Vector3(x + signf(x) * 0.012, 0.42, z)
+			parent.add_child(trim)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.095
+			hub_mesh.bottom_radius = 0.095
+			hub_mesh.height = 0.38
+			hub.mesh = hub_mesh
+			hub.material_override = trim_mat
+			hub.rotation_degrees.z = 90.0
+			hub.position = Vector3(x + signf(x) * 0.025, 0.42, z)
+			parent.add_child(hub)
+			for spoke_index in range(5):
+				var spoke := _add_box(parent, Vector3(0.035, 0.31, 0.055), Vector3(x + signf(x) * 0.205, 0.42, z), carbon_mat)
+				spoke.rotation.x = float(spoke_index) * TAU / 5.0
+	# Mirrors and a dramatic rear wing.
+	for side in [-1.0, 1.0]:
+		_add_box(parent, Vector3(0.25, 0.11, 0.20), Vector3(side * 0.83, 1.18, -0.78), body_mat)
+		_add_box(parent, Vector3(0.07, 0.06, 0.12), Vector3(side * 1.03, 1.18, -0.78), dark_mat)
 	if player_car:
-		_add_box(parent, Vector3(1.55, 0.12, 0.16), Vector3(0, 1.45, 0.9), _make_material(Color(0.02, 0.04, 0.06)))
+		for side in [-1.0, 1.0]:
+			_add_box(parent, Vector3(0.09, 0.40, 0.10), Vector3(side * 0.68, 1.27, 1.62), carbon_mat)
+		_add_box(parent, Vector3(1.92, 0.12, 0.34), Vector3(0, 1.49, 1.72), carbon_mat)
+		_add_box(parent, Vector3(1.78, 0.055, 0.10), Vector3(0, 1.57, 1.72), trim_mat)
 		for x in [-0.62, 0.62]:
-			_add_box(parent, Vector3(0.32, 0.18, 0.08), Vector3(x, 0.78, -2.08), _make_material(Color(0.75, 0.94, 1.0), 0.0, 0.15))
-		var rear_light_material := _make_material(Color(0.28, 0.015, 0.02), 0.1, 0.25)
+			var headlight_mat := _make_material(Color(0.65, 0.9, 1.0), 0.1, 0.12)
+			headlight_mat.emission_enabled = true
+			headlight_mat.emission = Color(0.18, 0.72, 1.0)
+			headlight_mat.emission_energy_multiplier = 1.8
+			_add_box(parent, Vector3(0.48, 0.085, 0.07), Vector3(x, 0.83, -2.12), headlight_mat)
+		var rear_light_material := _make_material(Color(0.28, 0.015, 0.02), 0.1, 0.2)
 		rear_light_material.emission_enabled = true
-		rear_light_material.emission = Color(0.8, 0.015, 0.025)
-		rear_light_material.emission_energy_multiplier = 0.7
-		for x in [-0.68, 0.68]:
-			var rear_light := _add_box(parent, Vector3(0.42, 0.16, 0.08), Vector3(x, 0.78, 2.08), rear_light_material)
+		rear_light_material.emission = Color(1.0, 0.012, 0.025)
+		rear_light_material.emission_energy_multiplier = 0.8
+		for x in [-0.70, 0.0, 0.70]:
+			var rear_light := _add_box(parent, Vector3(0.38, 0.10, 0.075), Vector3(x, 0.77, 2.14), rear_light_material)
 			brake_lights.append(rear_light)
 		var underglow_material := _make_material(Color(0.0, 0.55, 0.78), 0.15, 0.3)
 		underglow_material.emission_enabled = true
 		underglow_material.emission = Color(0.0, 0.48, 0.9)
 		underglow_material.emission_energy_multiplier = 1.15
-		_add_box(parent, Vector3(1.45, 0.035, 2.5), Vector3(0, 0.34, 0.0), underglow_material)
+		_add_box(parent, Vector3(1.48, 0.035, 2.65), Vector3(0, 0.34, 0.0), underglow_material)
 
 func _set_brake_lights(active: bool) -> void:
 	for light in brake_lights:
