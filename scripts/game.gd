@@ -245,8 +245,8 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 			rim.mesh = rim_mesh
 			rim.material_override = _make_material(Color(0.48, 0.57, 0.65), 0.88, 0.18)
 			rim.rotation_degrees.z = 90.0
-			trim.position = Vector3(x + signf(x) * 0.012, 0.42, z)
-			parent.add_child(trim)
+			rim.position = Vector3(signf(x) * 0.012, 0.0, 0.0)
+			wheel_mount.add_child(rim)
 			var hub := MeshInstance3D.new()
 			var hub_mesh := CylinderMesh.new()
 			hub_mesh.top_radius = 0.095
