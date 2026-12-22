@@ -241,10 +241,18 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 	var carbon_mat := _make_material(Color(0.025, 0.035, 0.045), 0.62, 0.3)
 	var trim_mat := _make_material(Color(0.0, 0.78, 1.0) if player_car else body_color.lightened(0.22), 0.5, 0.2)
 	var glass_mat := _make_material(Color(0.012, 0.055, 0.082), 0.62, 0.1)
-	var body := _add_box(parent, Vector3(1.98, 0.52, 4.25), Vector3(0, 0.68, 0), body_mat)
+	# Smooth ellipsoid hull replaces the old box-like center shell.
+	var body := _add_ellipsoid(parent, Vector3(2.02, 0.66, 4.28), Vector3(0, 0.69, 0), body_mat)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# Tapered bonnet and rear deck blend into the main shell.
+	_add_ellipsoid(parent, Vector3(1.78, 0.25, 1.48), Vector3(0, 0.87, -1.38), body_mat)
+	_add_ellipsoid(parent, Vector3(1.72, 0.24, 0.92), Vector3(0, 0.84, 1.42), body_mat)
+	# Rounded wheel arches visually connect the body to each tire.
+	for side in [-1.0, 1.0]:
+		_add_ellipsoid(parent, Vector3(0.48, 0.46, 0.92), Vector3(side * 0.86, 0.68, -1.34), body_mat)
+		_add_ellipsoid(parent, Vector3(0.48, 0.46, 0.92), Vector3(side * 0.86, 0.68, 1.34), body_mat)
 	# Long low bonnet and front splitter.
-	_add_box(parent, Vector3(1.78, 0.20, 1.28), Vector3(0, 0.91, -1.42), body_mat)
+	_add_box(parent, Vector3(1.92, 0.10, 0.48), Vector3(0, 0.48, -2.02), carbon_mat)
 	_add_box(parent, Vector3(1.92, 0.10, 0.48), Vector3(0, 0.48, -2.02), carbon_mat)
 	_add_box(parent, Vector3(1.54, 0.07, 0.22), Vector3(0, 0.43, -2.22), trim_mat)
 	# Wide rear shoulders and side skirts make the silhouette feel planted.
@@ -845,6 +853,21 @@ func _add_static_box(dimensions: Vector3, position_value: Vector3) -> StaticBody
 	body.add_child(collision)
 	add_child(body)
 	return body
+
+
+func _add_ellipsoid(parent: Node3D, dimensions: Vector3, position_value: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	instance.mesh = mesh
+	instance.scale = dimensions * 0.5
+	instance.position = position_value
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
 
 func _add_box(parent: Node3D, dimensions: Vector3, position_value: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
