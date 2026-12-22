@@ -17,6 +17,7 @@ var camera_rig: Node3D
 var camera: Camera3D
 var nitro_particles: GPUParticles3D
 var drift_particles: GPUParticles3D
+var impact_particles: GPUParticles3D
 var speed_mps: float = 0.0
 var nitro: float = 100.0
 var distance_done: float = 0.0
@@ -153,6 +154,7 @@ func _build_player() -> void:
 	car.add_child(car_visual)
 	_add_car_model(car_visual, Color(0.0, 0.72, 0.95), true)
 	_build_vehicle_effects()
+	_build_impact_effect()
 
 	camera_rig = Node3D.new()
 	camera_rig.position = Vector3(0, 5.4, 10.5)
@@ -235,6 +237,30 @@ func _build_vehicle_effects() -> void:
 	smoke_sphere.height = 0.4
 	drift_particles.draw_pass_1 = smoke_sphere
 	car_visual.add_child(drift_particles)
+
+func _build_impact_effect() -> void:
+	var spark_material := ParticleProcessMaterial.new()
+	spark_material.direction = Vector3(0.0, 0.7, 1.0)
+	spark_material.spread = 72.0
+	spark_material.initial_velocity_min = 4.0
+	spark_material.initial_velocity_max = 10.0
+	spark_material.gravity = Vector3(0.0, -9.0, 0.0)
+	spark_material.scale_min = 0.045
+	spark_material.scale_max = 0.11
+	spark_material.color = Color(1.0, 0.62, 0.18, 1.0)
+	impact_particles = GPUParticles3D.new()
+	impact_particles.name = "ImpactSparks"
+	impact_particles.amount = 28
+	impact_particles.lifetime = 0.38
+	impact_particles.one_shot = true
+	impact_particles.explosiveness = 0.92
+	impact_particles.emitting = false
+	impact_particles.process_material = spark_material
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.055
+	spark_mesh.height = 0.11
+	impact_particles.draw_pass_1 = spark_mesh
+	add_child(impact_particles)
 
 func _build_opponents() -> void:
 	var colors: Array[Color] = [Color(0.95, 0.27, 0.15), Color(0.98, 0.68, 0.12), Color(0.55, 0.34, 0.88), Color(0.82, 0.86, 0.91), Color(0.12, 0.72, 0.42)]
@@ -563,6 +589,8 @@ func _check_rival_collisions(delta: float) -> void:
 			car.position.x = clampf(car.position.x - signf(relative.x) * 0.65, -8.6, 8.6)
 			collision_cooldown = 1.15
 			collision_flash_time = 0.9
+			impact_particles.global_position = car.global_position + Vector3(-signf(relative.x) * 0.9, 0.72, -0.2)
+			impact_particles.restart()
 			status_label.text = "IMPACT  •  SPEED REDUCED"
 			status_label.add_theme_color_override("font_color", Color(1.0, 0.32, 0.24))
 			break
