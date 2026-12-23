@@ -2,3 +2,12 @@
 .export/
 *.tmp
 *.bak
+
+# Android / local build outputs
+build/
+export.cfg
+*.apk
+*.aab
+*.keystore
+*.jks
+local.properties
