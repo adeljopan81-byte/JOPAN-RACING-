@@ -874,6 +874,51 @@ func _start_race_from_menu() -> void:
 	_restart_race()
 
 
+
+func _show_race_result() -> void:
+	if pause_overlay == null:
+		return
+	pause_overlay.visible = true
+	for child in pause_overlay.get_children():
+		if child.name == "ResultPanel":
+			child.queue_free()
+	var panel := PanelContainer.new()
+	panel.name = "ResultPanel"
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-210.0, -175.0)
+	panel.custom_minimum_size = Vector2(420.0, 350.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.008, 0.035, 0.095, 0.98)
+	style.border_color = Color(0.0, 0.82, 1.0, 1.0)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(22)
+	style.content_margin_left = 28.0
+	style.content_margin_right = 28.0
+	style.content_margin_top = 24.0
+	style.content_margin_bottom = 24.0
+	panel.add_theme_stylebox_override("panel", style)
+	pause_overlay.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 16)
+	panel.add_child(content)
+	var title := _make_label("RACE COMPLETE", 30, Color(0.25, 1.0, 0.68))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(title)
+	var rank := _make_label("FINAL POSITION   %02d / 08" % _get_player_rank(), 20, Color(0.95, 0.98, 1.0))
+	rank.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(rank)
+	var reward := maxi(50, 250 - (_get_player_rank() - 1) * 25)
+	var stats := _make_label("DISTANCE  %03d M\nREWARD  +%d CREDITS" % [int(distance_done), reward], 17, Color(0.55, 0.83, 1.0))
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(stats)
+	var replay := _make_pause_button("↻   RACE AGAIN", Color(0.02, 0.88, 0.30), Color(0.005, 0.12, 0.055))
+	content.add_child(replay)
+	replay.pressed.connect(_replay_race)
+	var home := _make_pause_button("⌂   MAIN MENU", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
+	content.add_child(home)
+	home.pressed.connect(_home_from_pause)
+
+
 func _make_pause_button(caption: String, border_color: Color, fill_color: Color) -> Button:
 	var button := Button.new()
 	button.text = caption
@@ -1136,6 +1181,7 @@ func _record_race_result() -> void:
 	_save_career()
 	_update_career_label()
 	status_label.text = "FINISH  •  +%d COINS" % reward
+	_show_race_result()
 
 func _update_career_label() -> void:
 	if career_label == null:
