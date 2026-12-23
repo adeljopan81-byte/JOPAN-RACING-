@@ -317,7 +317,7 @@ func _build_trackside_details() -> void:
 	for index in range(14):
 		var z := -float(index) * 42.0 - 12.0
 		for side in [-1.0, 1.0]:
-			var x := side * 13.4
+			var x: float = float(side) * 13.4
 			var pole := _add_box(race_environment_root, Vector3(0.18, 7.2, 0.18), Vector3(x, 3.6, z), hazard_dark)
 			pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var arm := _add_box(race_environment_root, Vector3(1.55, 0.16, 0.18), Vector3(x - side * 0.68, 7.05, z), hazard_dark)
@@ -412,7 +412,7 @@ func _build_coastal_scenery() -> void:
 		_add_box(race_environment_root, Vector3(30.0, 0.10, TRACK_LENGTH + 200.0), Vector3(side * 23.0, -0.34, -TRACK_LENGTH * 0.42), beach_material)
 		for index in range(15):
 			var z := -float(index) * 37.0 - 16.0
-			var x := side * (30.0 + float(index % 3) * 4.0)
+			var x: float = float(side) * (30.0 + float(index % 3) * 4.0)
 			var trunk := _add_box(race_environment_root, Vector3(0.48, 6.0, 0.48), Vector3(x, 2.7, z), palm_trunk_material)
 			trunk.rotation.z = side * 0.10
 			for leaf_index in range(5):
@@ -455,14 +455,14 @@ func _build_mountain_scenery() -> void:
 	for side in [-1.0, 1.0]:
 		for peak_index in range(18):
 			var z := -float(peak_index) * 34.0 - 18.0
-			var x := side * (48.0 + float(peak_index % 4) * 8.0)
+			var x: float = float(side) * (48.0 + float(peak_index % 4) * 8.0)
 			var peak := _add_ellipsoid(race_environment_root, Vector3(34.0 + float(peak_index % 3) * 8.0, 30.0 + float(peak_index % 4) * 7.0, 42.0), Vector3(x, 8.0, z), cliff_material if peak_index % 2 == 0 else rock_material)
 			peak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var cap := _add_ellipsoid(race_environment_root, Vector3(17.0, 12.0, 22.0), Vector3(x - side * 3.0, 22.0 + float(peak_index % 3) * 3.0, z - 4.0), snow_material)
 			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for tree_index in range(30):
 			var z := -float(tree_index) * 19.0 - 12.0
-			var x := side * (16.0 + float(tree_index % 5) * 5.0)
+			var x: float = float(side) * (16.0 + float(tree_index % 5) * 5.0)
 			var trunk := _add_box(race_environment_root, Vector3(0.45, 3.0, 0.45), Vector3(x, 1.25, z), cliff_material)
 			trunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var crown := _add_ellipsoid(race_environment_root, Vector3(3.4, 6.2, 3.4), Vector3(x, 4.0, z), pine_material)
@@ -789,7 +789,7 @@ func _build_finish_gate() -> void:
 func _build_checkpoints() -> void:
 	var checkpoint_material := _make_material(Color(0.0, 0.72, 0.95), 0.25, 0.3)
 	for checkpoint_distance in [140.0, 280.0, 420.0]:
-		var checkpoint_z := -checkpoint_distance
+		var checkpoint_z: float = -float(checkpoint_distance)
 		for side_x in [-8.0, 8.0]:
 			_add_box(self, Vector3(0.35, 4.8, 0.35), Vector3(side_x, 2.4, checkpoint_z), checkpoint_material)
 		_add_box(self, Vector3(16.0, 0.28, 0.35), Vector3(0, 4.8, checkpoint_z), checkpoint_material)
