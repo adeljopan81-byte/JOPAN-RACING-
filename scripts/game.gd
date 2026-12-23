@@ -64,6 +64,8 @@ var career_label: Label
 var engine_audio_player: AudioStreamPlayer
 var engine_audio_playback: AudioStreamGeneratorPlayback
 var engine_audio_phase: float = 0.0
+var skid_audio_phase: float = 0.0
+var impact_audio_timer: float = 0.0
 
 var mat_asphalt := StandardMaterial3D.new()
 var mat_line := StandardMaterial3D.new()
@@ -1111,20 +1113,33 @@ func _setup_engine_audio() -> void:
 	engine_audio_playback = engine_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	impact_audio_timer = maxf(impact_audio_timer - delta, 0.0)
+	if engine_audio_playback == null:
+		return
 	if engine_audio_playback == null:
 		return
 	var frames_available := engine_audio_playback.get_frames_available()
 	var sample_rate := 22050.0
 	var accelerating := Input.is_action_pressed("accelerate") or touch_accel
+	var braking := Input.is_action_pressed("brake") or touch_brake
 	var nitro_active := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0
 	var audio_enabled := race_started and not race_paused
 	var base_frequency := 42.0 + speed_mps * 1.65 + (18.0 if nitro_active else 0.0)
 	var amplitude := (0.055 + (0.035 if accelerating else 0.0)) if audio_enabled else 0.0
+	var skid_active := audio_enabled and (drifting or braking) and speed_mps > 8.0
 	for frame_index in range(frames_available):
 		var fundamental := sin(engine_audio_phase)
 		var harmonic := sin(engine_audio_phase * 2.01) * 0.24
 		var sample := (fundamental + harmonic) * amplitude
+		if skid_active:
+			var skid_tone := sin(skid_audio_phase) * 0.022
+			var tire_grit := sin(skid_audio_phase * 3.7) * 0.009
+			sample += skid_tone + tire_grit
+			skid_audio_phase = fposmod(skid_audio_phase + TAU * (145.0 + speed_mps * 1.4) / sample_rate, TAU)
+		if impact_audio_timer > 0.0 and audio_enabled:
+			var impact_envelope := minf(impact_audio_timer * 5.0, 1.0)
+			sample += (sin(engine_audio_phase * 5.3) * 0.075 + sin(engine_audio_phase * 9.1) * 0.035) * impact_envelope
 		engine_audio_playback.push_frame(Vector2(sample, sample))
 		engine_audio_phase = fposmod(engine_audio_phase + TAU * base_frequency / sample_rate, TAU)
 
@@ -1414,6 +1429,7 @@ func _check_rival_collisions(delta: float) -> void:
 			car.position.x = clampf(car.position.x - signf(relative.x) * 0.65, -8.6, 8.6)
 			collision_cooldown = 1.15
 			collision_flash_time = 0.9
+			impact_audio_timer = 0.32
 			impact_particles.global_position = car.global_position + Vector3(-signf(relative.x) * 0.9, 0.72, -0.2)
 			impact_particles.restart()
 			status_label.text = "IMPACT  •  SPEED REDUCED"
