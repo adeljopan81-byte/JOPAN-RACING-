@@ -48,6 +48,8 @@ var checkpoint_index: int = 0
 var collision_cooldown: float = 0.0
 var collision_flash_time: float = 0.0
 var rng := RandomNumberGenerator.new()
+var race_paused: bool = false
+var pause_button: Button
 
 var mat_asphalt := StandardMaterial3D.new()
 var mat_line := StandardMaterial3D.new()
@@ -679,6 +681,17 @@ func _build_hud() -> void:
 	root.add_child(restart_button)
 	restart_button.pressed.connect(_restart_race)
 
+	pause_button = Button.new()
+	pause_button.text = "PAUSE"
+	pause_button.position = Vector2(-286, 22)
+	pause_button.size = Vector2(118, 42)
+	pause_button.anchor_left = 1.0
+	pause_button.anchor_right = 1.0
+	pause_button.add_theme_font_size_override("font_size", 14)
+	pause_button.focus_mode = Control.FOCUS_NONE
+	root.add_child(pause_button)
+	pause_button.pressed.connect(_toggle_pause)
+
 	var hint := _make_label("WASD / ARROWS  •  SPACE = NITRO", 12, Color(0.72, 0.8, 0.88))
 	hint.position = Vector2(28, -34)
 	hint.anchor_top = 1.0
@@ -749,6 +762,8 @@ func _add_key_action(action_name: String, keys: Array[int]) -> void:
 		InputMap.action_add_event(action_name, event)
 
 func _physics_process(delta: float) -> void:
+	if race_paused:
+		return
 	if not race_started:
 		countdown_remaining = maxf(countdown_remaining - delta, 0.0)
 		if countdown_remaining > 0.0:
@@ -891,6 +906,9 @@ func _get_player_rank() -> int:
 
 func _restart_race() -> void:
 	race_finished = false
+	race_paused = false
+	if pause_button != null:
+		pause_button.text = "PAUSE"
 	race_started = false
 	countdown_remaining = 3.0
 	_update_start_lights()
@@ -922,6 +940,21 @@ func _restart_race() -> void:
 	collision_flash_time = 0.0
 	_update_camera(0.0)
 	_update_hud()
+
+
+func _toggle_pause() -> void:
+	if race_finished:
+		return
+	race_paused = not race_paused
+	if pause_button != null:
+		pause_button.text = "RESUME" if race_paused else "PAUSE"
+	if race_paused:
+		status_label.text = "PAUSED  •  RACE ON HOLD"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.38))
+	else:
+		status_label.text = "RACE RESUMED"
+		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
+
 
 func _check_rival_collisions(delta: float) -> void:
 	collision_cooldown = maxf(collision_cooldown - delta, 0.0)
