@@ -24,6 +24,8 @@ var speed_mps: float = 0.0
 var nitro: float = 100.0
 var distance_done: float = 0.0
 var race_finished: bool = false
+var race_started: bool = false
+var countdown_remaining: float = 3.0
 var touch_left: bool = false
 var touch_right: bool = false
 var touch_accel: bool = false
@@ -647,6 +649,14 @@ func _add_key_action(action_name: String, keys: Array[int]) -> void:
 		InputMap.action_add_event(action_name, event)
 
 func _physics_process(delta: float) -> void:
+	if not race_started:
+		countdown_remaining = maxf(countdown_remaining - delta, 0.0)
+		if countdown_remaining > 0.0:
+			_update_hud()
+			return
+		race_started = true
+		status_label.text = "GO!  •  RACE START"
+		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
 	var brake_active := false
 	if race_finished:
 		speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
@@ -742,6 +752,9 @@ func _update_camera(_delta: float) -> void:
 	camera.fov = lerpf(camera.fov, target_fov, 4.0 * get_physics_process_delta_time())
 
 func _update_hud() -> void:
+	if not race_started:
+		status_label.text = "GET READY  •  %d" % int(ceil(countdown_remaining))
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25))
 	speed_label.text = str(int(round(speed_mps * 3.6))).pad_zeros(3)
 	distance_label.text = "DISTANCE  %03d / 560 M" % int(distance_done)
 	checkpoint_label.text = "CHECKPOINT  %d / 3" % checkpoint_index
@@ -775,6 +788,8 @@ func _get_player_rank() -> int:
 
 func _restart_race() -> void:
 	race_finished = false
+	race_started = false
+	countdown_remaining = 3.0
 	speed_mps = 0.0
 	nitro = 100.0
 	distance_done = 0.0
