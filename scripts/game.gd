@@ -16,7 +16,7 @@ const CAR_PAINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.0, 0.72, 0.95), 
 const CAR_PAINT_NAMES: Array[String] = ["ICE WHITE", "ELECTRIC BLUE", "RACE RED", "VIOLET PULSE"]
 const CAR_NAMES: Array[String] = ["JOPAN VORTEX", "DESERT GT", "APEX X"]
 const CAR_COSTS: Array[int] = [0, 1500, 3500]
-const RACE_EVENT_NAMES: Array[String] = ["ROOKIE CUP", "PRO CIRCUIT", "ELITE CHALLENGE"]
+const RACE_EVENT_NAMES: Array[String] = ["ROOKIE CUP  •  DESERT", "PRO CIRCUIT  •  COAST", "ELITE CHALLENGE  •  MOUNTAIN"]
 const RACE_EVENT_REWARD_MULTIPLIERS: Array[float] = [1.0, 1.5, 2.0]
 const RACE_EVENT_RIVAL_SPEEDS: Array[Vector2] = [Vector2(34.0, 58.0), Vector2(42.0, 64.0), Vector2(50.0, 70.0)]
 
@@ -65,6 +65,7 @@ var garage_overlay: Control
 var selected_paint: int = 1
 var selected_car: int = 0
 var selected_race_event: int = 0
+var race_environment_root: Node3D
 var race_event_buttons: Array[Button] = []
 var unlocked_cars: Array[int] = [0]
 var car_style_details: Node3D
@@ -96,6 +97,7 @@ func _ready() -> void:
 	_load_career_save()
 	_setup_materials()
 	_setup_world()
+	_create_race_environment()
 	_build_track()
 	_build_player()
 	_build_opponents()
@@ -158,12 +160,20 @@ func _setup_world() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
+func _create_race_environment() -> void:
+	race_environment_root = Node3D.new()
+	race_environment_root.name = "RaceEnvironment"
+	add_child(race_environment_root)
+
 func _build_track() -> void:
-	_add_box(self, Vector3(ROAD_WIDTH, 0.3, TRACK_LENGTH + 180.0), Vector3(0, -0.18, -TRACK_LENGTH * 0.42), mat_asphalt)
-	_add_box(self, Vector3(250.0, 0.12, TRACK_LENGTH + 220.0), Vector3(0, -0.42, -TRACK_LENGTH * 0.42), _make_material(Color(0.36, 0.25, 0.16)))
+	var ground_color := Color(0.36, 0.25, 0.16) if selected_race_event == 0 else (Color(0.72, 0.58, 0.37) if selected_race_event == 1 else Color(0.31, 0.34, 0.37))
+	var barrier_color := Color(0.13, 0.22, 0.31) if selected_race_event == 0 else (Color(0.10, 0.28, 0.36) if selected_race_event == 1 else Color(0.24, 0.27, 0.31))
+	var scenery_barrier := _make_material(barrier_color, 0.35, 0.58)
+	_add_box(race_environment_root, Vector3(ROAD_WIDTH, 0.3, TRACK_LENGTH + 180.0), Vector3(0, -0.18, -TRACK_LENGTH * 0.42), mat_asphalt)
+	_add_box(race_environment_root, Vector3(250.0, 0.12, TRACK_LENGTH + 220.0), Vector3(0, -0.42, -TRACK_LENGTH * 0.42), _make_material(ground_color))
 	for side in [-1.0, 1.0]:
 		var barrier_pos := Vector3(side * 11.5, 0.22, -TRACK_LENGTH * 0.42)
-		_add_box(self, Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), barrier_pos, mat_barrier)
+		_add_box(race_environment_root, Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), barrier_pos, scenery_barrier)
 		_add_static_box(Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), barrier_pos)
 		_add_box(self, Vector3(0.16, 0.16, TRACK_LENGTH + 160.0), Vector3(side * 11.15, 0.72, -TRACK_LENGTH * 0.42), mat_line)
 	for mark_index in range(42):
@@ -182,9 +192,14 @@ func _build_track() -> void:
 			var kerb := _add_box(self, Vector3(1.0, 0.055, 4.6), Vector3(side * 9.85, 0.015, kerb_z), kerb_material)
 			kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	_build_desert_city()
-	_build_trackside_details()
-	_build_renewable_landmarks()
+	if selected_race_event == 0:
+		_build_desert_city()
+		_build_trackside_details()
+		_build_renewable_landmarks()
+	elif selected_race_event == 1:
+		_build_coastal_scenery()
+	else:
+		_build_mountain_scenery()
 
 func _build_desert_city() -> void:
 	var building_colors: Array[Color] = [
@@ -228,7 +243,7 @@ func _build_trackside_details() -> void:
 		ridge.material_override = dune_material if index % 3 == 0 else sand_material
 		ridge.position = Vector3(side * (58.0 + float(index % 3) * 5.0), -1.8, z)
 		ridge.scale = Vector3(25.0 + float(index % 4) * 4.0, 5.5 + float(index % 3), 19.0)
-		add_child(ridge)
+		race_environment_root.add_child(ridge)
 
 		# A few dark rock formations break up the dune silhouette.
 		if index % 3 == 1:
@@ -240,7 +255,7 @@ func _build_trackside_details() -> void:
 			rock.material_override = rock_material
 			rock.position = Vector3(side * 35.0, 1.0, z - 8.0)
 			rock.scale = Vector3(4.0, 2.8, 5.0)
-			add_child(rock)
+			race_environment_root.add_child(rock)
 
 	# Repeating reflective blocks and roadside racing lamps establish track rhythm.
 	# Low cyan edge guides and warm shoulder markers create a stronger racing line.
@@ -325,7 +340,7 @@ func _build_renewable_landmarks() -> void:
 		tower.material_override = tower_mat
 		tower.position = Vector3(side * 72.0, 8.5, turbine_z)
 		tower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(tower)
+		race_environment_root.add_child(tower)
 		var hub_position := Vector3(side * 72.0, 17.0, turbine_z)
 		var hub := MeshInstance3D.new()
 		var hub_mesh := SphereMesh.new()
@@ -334,7 +349,7 @@ func _build_renewable_landmarks() -> void:
 		hub.mesh = hub_mesh
 		hub.material_override = blade_mat
 		hub.position = hub_position
-		add_child(hub)
+		race_environment_root.add_child(hub)
 		for blade_index in range(3):
 			var blade := _add_box(
 				self,
@@ -344,6 +359,91 @@ func _build_renewable_landmarks() -> void:
 			)
 			blade.rotation.z = float(blade_index) * TAU / 3.0
 			blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _build_coastal_scenery() -> void:
+	# Blue ocean planes and warm beaches frame a dedicated coastal racing route.
+	var ocean_material := _make_material(Color(0.015, 0.24, 0.38), 0.18, 0.32)
+	var deep_ocean_material := _make_material(Color(0.008, 0.095, 0.20), 0.12, 0.4)
+	var beach_material := _make_material(Color(0.78, 0.66, 0.43), 0.0, 1.0)
+	var palm_trunk_material := _make_material(Color(0.30, 0.18, 0.095), 0.0, 0.92)
+	var palm_leaf_material := _make_material(Color(0.08, 0.28, 0.18), 0.0, 0.86)
+	var coastal_rock_material := _make_material(Color(0.34, 0.39, 0.40), 0.0, 0.96)
+	_add_box(race_environment_root, Vector3(120.0, 0.18, TRACK_LENGTH + 240.0), Vector3(-82.0, -0.52, -TRACK_LENGTH * 0.42), ocean_material)
+	_add_box(race_environment_root, Vector3(120.0, 0.18, TRACK_LENGTH + 240.0), Vector3(82.0, -0.52, -TRACK_LENGTH * 0.42), deep_ocean_material)
+	for side in [-1.0, 1.0]:
+		_add_box(race_environment_root, Vector3(30.0, 0.10, TRACK_LENGTH + 200.0), Vector3(side * 23.0, -0.34, -TRACK_LENGTH * 0.42), beach_material)
+		for index in range(15):
+			var z := -float(index) * 37.0 - 16.0
+			var x := side * (30.0 + float(index % 3) * 4.0)
+			var trunk := _add_box(race_environment_root, Vector3(0.48, 6.0, 0.48), Vector3(x, 2.7, z), palm_trunk_material)
+			trunk.rotation.z = side * 0.10
+			for leaf_index in range(5):
+				var leaf := _add_box(race_environment_root, Vector3(0.42, 0.20, 4.8), Vector3(x + side * 0.2, 5.7, z), palm_leaf_material)
+				leaf.rotation.y = float(leaf_index) * TAU / 5.0
+				leaf.rotation.x = -0.18
+				leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for rock_index in range(12):
+			var rock := _add_ellipsoid(race_environment_root, Vector3(5.0, 2.4, 4.2), Vector3(side * (44.0 + float(rock_index % 3) * 5.0), -0.2, -float(rock_index) * 46.0 - 22.0), coastal_rock_material)
+			rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Small wave crests provide a readable ocean horizon without expensive water simulation.
+	var wave_material := _make_material(Color(0.18, 0.72, 0.82), 0.08, 0.24)
+	wave_material.emission_enabled = true
+	wave_material.emission = Color(0.02, 0.18, 0.25)
+	wave_material.emission_energy_multiplier = 0.35
+	for wave_index in range(28):
+		var wave_z := -float(wave_index) * 21.0 - 8.0
+		for side in [-1.0, 1.0]:
+			var wave := _add_box(race_environment_root, Vector3(10.0 + float(wave_index % 3) * 4.0, 0.035, 0.22), Vector3(side * 83.0, -0.38, wave_z), wave_material)
+			wave.rotation.y = side * 0.06
+			wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Coastal lighting uses clean turquoise accents instead of the desert's amber markers.
+	var beacon_material := _make_material(Color(0.02, 0.62, 0.78), 0.2, 0.25)
+	beacon_material.emission_enabled = true
+	beacon_material.emission = Color(0.0, 0.48, 0.72)
+	beacon_material.emission_energy_multiplier = 1.1
+	for index in range(12):
+		var z := -float(index) * 48.0 - 24.0
+		for side in [-1.0, 1.0]:
+			_add_box(race_environment_root, Vector3(0.22, 5.0, 0.22), Vector3(side * 14.0, 2.5, z), coastal_rock_material)
+			_add_box(race_environment_root, Vector3(0.72, 0.18, 0.72), Vector3(side * 14.0, 5.0, z), beacon_material)
+
+func _build_mountain_scenery() -> void:
+	# Layered rocky peaks and high-altitude snow caps define the elite mountain route.
+	var cliff_material := _make_material(Color(0.20, 0.25, 0.30), 0.04, 0.98)
+	var rock_material := _make_material(Color(0.34, 0.37, 0.39), 0.0, 0.95)
+	var snow_material := _make_material(Color(0.78, 0.86, 0.91), 0.0, 0.72)
+	var pine_material := _make_material(Color(0.035, 0.18, 0.15), 0.0, 0.92)
+	var ice_material := _make_material(Color(0.10, 0.52, 0.68), 0.25, 0.28)
+	for side in [-1.0, 1.0]:
+		for peak_index in range(18):
+			var z := -float(peak_index) * 34.0 - 18.0
+			var x := side * (48.0 + float(peak_index % 4) * 8.0)
+			var peak := _add_ellipsoid(race_environment_root, Vector3(34.0 + float(peak_index % 3) * 8.0, 30.0 + float(peak_index % 4) * 7.0, 42.0), Vector3(x, 8.0, z), cliff_material if peak_index % 2 == 0 else rock_material)
+			peak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var cap := _add_ellipsoid(race_environment_root, Vector3(17.0, 12.0, 22.0), Vector3(x - side * 3.0, 22.0 + float(peak_index % 3) * 3.0, z - 4.0), snow_material)
+			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for tree_index in range(30):
+			var z := -float(tree_index) * 19.0 - 12.0
+			var x := side * (16.0 + float(tree_index % 5) * 5.0)
+			var trunk := _add_box(race_environment_root, Vector3(0.45, 3.0, 0.45), Vector3(x, 1.25, z), cliff_material)
+			trunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var crown := _add_ellipsoid(race_environment_root, Vector3(3.4, 6.2, 3.4), Vector3(x, 4.0, z), pine_material)
+			crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Reflective icy markers and rock-cut retaining walls add mountain-road identity.
+	for side in [-1.0, 1.0]:
+		_add_box(race_environment_root, Vector3(1.2, 1.8, TRACK_LENGTH + 140.0), Vector3(side * 12.2, 0.35, -TRACK_LENGTH * 0.42), cliff_material)
+		for marker_index in range(34):
+			var z := -float(marker_index) * 17.0 - 5.0
+			var marker := _add_box(race_environment_root, Vector3(0.18, 0.32, 1.3), Vector3(side * 11.45, 0.92, z), ice_material)
+			marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Distant cyan route pylons make the elite course readable in fog.
+	for pylon_index in range(10):
+		var z := -float(pylon_index) * 55.0 - 25.0
+		for side in [-1.0, 1.0]:
+			var pylon := _add_box(race_environment_root, Vector3(0.26, 8.0, 0.26), Vector3(side * 17.0, 4.0, z), cliff_material)
+			pylon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var light := _add_box(race_environment_root, Vector3(0.58, 0.18, 0.58), Vector3(side * 17.0, 7.9, z), ice_material)
+			light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _build_player() -> void:
 	car = CharacterBody3D.new()
@@ -1230,12 +1330,20 @@ func _select_race_event(event_index: int) -> void:
 	if event_index < 0 or event_index >= RACE_EVENT_NAMES.size():
 		return
 	selected_race_event = event_index
+	_rebuild_race_environment()
 	var speed_range: Vector2 = RACE_EVENT_RIVAL_SPEEDS[selected_race_event]
 	for rival_index in range(rival_speeds.size()):
 		rival_speeds[rival_index] = rng.randf_range(speed_range.x, speed_range.y)
 	_update_race_event_buttons()
 	if status_label != null:
 		status_label.text = "%s SELECTED" % RACE_EVENT_NAMES[selected_race_event]
+
+func _rebuild_race_environment() -> void:
+	if race_environment_root != null and is_instance_valid(race_environment_root):
+		remove_child(race_environment_root)
+		race_environment_root.queue_free()
+	_create_race_environment()
+	_build_track()
 
 func _update_race_event_buttons() -> void:
 	for event_index in range(race_event_buttons.size()):
@@ -1786,7 +1894,7 @@ func _choose_rival_lane(rival_index: int) -> float:
 			best_lane = lane
 	return best_lane
 
-func _add_static_box(dimensions: Vector3, position_value: Vector3) -> StaticBody3D:
+func _add_static_box(parent: Node3D, dimensions: Vector3, position_value: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = position_value
 	var collision := CollisionShape3D.new()
@@ -1794,7 +1902,7 @@ func _add_static_box(dimensions: Vector3, position_value: Vector3) -> StaticBody
 	shape.size = dimensions
 	collision.shape = shape
 	body.add_child(collision)
-	add_child(body)
+	parent.add_child(body)
 	return body
 
 
