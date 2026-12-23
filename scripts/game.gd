@@ -174,13 +174,13 @@ func _build_track() -> void:
 	for side in [-1.0, 1.0]:
 		var barrier_pos := Vector3(side * 11.5, 0.22, -TRACK_LENGTH * 0.42)
 		_add_box(race_environment_root, Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), barrier_pos, scenery_barrier)
-		_add_static_box(Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), barrier_pos)
-		_add_box(self, Vector3(0.16, 0.16, TRACK_LENGTH + 160.0), Vector3(side * 11.15, 0.72, -TRACK_LENGTH * 0.42), mat_line)
+		_add_static_box(race_environment_root, Vector3(0.5, 0.85, TRACK_LENGTH + 160.0), barrier_pos)
+		_add_box(race_environment_root, Vector3(0.16, 0.16, TRACK_LENGTH + 160.0), Vector3(side * 11.15, 0.72, -TRACK_LENGTH * 0.42), mat_line)
 	for mark_index in range(42):
 		var z := -float(mark_index) * 14.0 - 6.0
 		for lane_x in [-3.7, 3.7]:
-			_add_box(self, Vector3(0.16, 0.025, 6.0), Vector3(lane_x, 0.0, z), mat_line)
-		_add_box(self, Vector3(0.5, 0.035, 0.8), Vector3(0, 0.01, z - 5.0), _make_material(Color(0.95, 0.66, 0.18)))
+			_add_box(race_environment_root, Vector3(0.16, 0.025, 6.0), Vector3(lane_x, 0.0, z), mat_line)
+		_add_box(race_environment_root, Vector3(0.5, 0.035, 0.8), Vector3(0, 0.01, z - 5.0), _make_material(Color(0.95, 0.66, 0.18)))
 
 	# Alternating racing kerbs add clear edge definition and a more authentic circuit feel.
 	var kerb_red := _make_material(Color(0.82, 0.12, 0.075), 0.08, 0.72)
@@ -189,7 +189,7 @@ func _build_track() -> void:
 		var kerb_z := -float(kerb_index) * 10.0 - 2.0
 		var kerb_material := kerb_red if kerb_index % 2 == 0 else kerb_light
 		for side in [-1.0, 1.0]:
-			var kerb := _add_box(self, Vector3(1.0, 0.055, 4.6), Vector3(side * 9.85, 0.015, kerb_z), kerb_material)
+			var kerb := _add_box(race_environment_root, Vector3(1.0, 0.055, 4.6), Vector3(side * 9.85, 0.015, kerb_z), kerb_material)
 			kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	if selected_race_event == 0:
@@ -212,11 +212,11 @@ func _build_desert_city() -> void:
 		var width := rng.randf_range(7.0, 15.0)
 		var height := rng.randf_range(8.0, 28.0)
 		var depth := rng.randf_range(8.0, 17.0)
-		var building := _add_box(self, Vector3(width, height, depth), Vector3(side * rng.randf_range(22.0, 42.0), height * 0.5 - 0.35, z), _make_material(building_colors[rng.randi_range(0, building_colors.size() - 1)]))
+		var building := _add_box(race_environment_root, Vector3(width, height, depth), Vector3(side * rng.randf_range(22.0, 42.0), height * 0.5 - 0.35, z), _make_material(building_colors[rng.randi_range(0, building_colors.size() - 1)]))
 		building.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		_add_box(self, Vector3(width * 0.82, 0.18, 0.2), Vector3(building.position.x, height * 0.68, z - depth * 0.51), _make_material(Color(0.06, 0.15, 0.20)))
+		_add_box(race_environment_root, Vector3(width * 0.82, 0.18, 0.2), Vector3(building.position.x, height * 0.68, z - depth * 0.51), _make_material(Color(0.06, 0.15, 0.20)))
 		if index % 3 == 0:
-			_add_box(self, Vector3(2.0, 1.0, 1.2), Vector3(side * 15.0, 0.5, z - 3.0), _make_material(Color(0.76, 0.42, 0.16)))
+			_add_box(race_environment_root, Vector3(2.0, 1.0, 1.2), Vector3(side * 15.0, 0.5, z - 3.0), _make_material(Color(0.76, 0.42, 0.16)))
 
 
 func _build_trackside_details() -> void:
@@ -265,35 +265,35 @@ func _build_trackside_details() -> void:
 	edge_glow.emission_energy_multiplier = 0.75
 	var shoulder_mat := _make_material(Color(0.31, 0.20, 0.13), 0.0, 1.0)
 	for side in [-1.0, 1.0]:
-		_add_box(self, Vector3(1.35, 0.035, TRACK_LENGTH + 150.0), Vector3(side * 12.35, -0.20, -TRACK_LENGTH * 0.42), shoulder_mat)
-		_add_box(self, Vector3(0.075, 0.055, TRACK_LENGTH + 150.0), Vector3(side * 10.72, 0.025, -TRACK_LENGTH * 0.42), edge_glow)
+		_add_box(race_environment_root, Vector3(1.35, 0.035, TRACK_LENGTH + 150.0), Vector3(side * 12.35, -0.20, -TRACK_LENGTH * 0.42), shoulder_mat)
+		_add_box(race_environment_root, Vector3(0.075, 0.055, TRACK_LENGTH + 150.0), Vector3(side * 10.72, 0.025, -TRACK_LENGTH * 0.42), edge_glow)
 	for index in range(40):
 		var z := -float(index) * 14.0 - 4.0
 		for side in [-1.0, 1.0]:
-			var reflector := _add_box(self, Vector3(0.18, 0.24, 1.25), Vector3(side * 11.22, 0.72, z), hazard_gold if index % 2 == 0 else hazard_dark)
+			var reflector := _add_box(race_environment_root, Vector3(0.18, 0.24, 1.25), Vector3(side * 11.22, 0.72, z), hazard_gold if index % 2 == 0 else hazard_dark)
 			reflector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if index % 2 == 0:
-				var guide := _add_box(self, Vector3(0.07, 0.07, 2.4), Vector3(side * 10.72, 0.06, z - 1.0), edge_glow)
+				var guide := _add_box(race_environment_root, Vector3(0.07, 0.07, 2.4), Vector3(side * 10.72, 0.06, z - 1.0), edge_glow)
 				guide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	for index in range(14):
 		var z := -float(index) * 42.0 - 12.0
 		for side in [-1.0, 1.0]:
 			var x := side * 13.4
-			var pole := _add_box(self, Vector3(0.18, 7.2, 0.18), Vector3(x, 3.6, z), hazard_dark)
+			var pole := _add_box(race_environment_root, Vector3(0.18, 7.2, 0.18), Vector3(x, 3.6, z), hazard_dark)
 			pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var arm := _add_box(self, Vector3(1.55, 0.16, 0.18), Vector3(x - side * 0.68, 7.05, z), hazard_dark)
+			var arm := _add_box(race_environment_root, Vector3(1.55, 0.16, 0.18), Vector3(x - side * 0.68, 7.05, z), hazard_dark)
 			arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var lamp := _add_box(self, Vector3(0.52, 0.12, 0.42), Vector3(x - side * 1.25, 6.94, z), cyan_light)
+			var lamp := _add_box(race_environment_root, Vector3(0.52, 0.12, 0.42), Vector3(x - side * 1.25, 6.94, z), cyan_light)
 			lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Three branded overhead markers make checkpoints easier to read at speed.
 	for gate_index in range(3):
 		var z := -140.0 * float(gate_index + 1)
 		var sign_mat := _make_material(Color(0.015, 0.08, 0.13), 0.45, 0.24)
-		_add_box(self, Vector3(7.8, 0.72, 0.22), Vector3(0, 6.6, z), sign_mat)
-		_add_box(self, Vector3(0.10, 0.10, 0.28), Vector3(-3.55, 6.6, z - 0.16), cyan_light)
-		_add_box(self, Vector3(0.10, 0.10, 0.28), Vector3(3.55, 6.6, z - 0.16), cyan_light)
+		_add_box(race_environment_root, Vector3(7.8, 0.72, 0.22), Vector3(0, 6.6, z), sign_mat)
+		_add_box(race_environment_root, Vector3(0.10, 0.10, 0.28), Vector3(-3.55, 6.6, z - 0.16), cyan_light)
+		_add_box(race_environment_root, Vector3(0.10, 0.10, 0.28), Vector3(3.55, 6.6, z - 0.16), cyan_light)
 
 
 func _build_renewable_landmarks() -> void:
