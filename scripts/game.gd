@@ -50,6 +50,7 @@ var collision_flash_time: float = 0.0
 var rng := RandomNumberGenerator.new()
 var race_paused: bool = false
 var pause_button: Button
+var pause_overlay: Control
 
 var mat_asphalt := StandardMaterial3D.new()
 var mat_line := StandardMaterial3D.new()
@@ -698,6 +699,105 @@ func _build_hud() -> void:
 	hint.anchor_bottom = 1.0
 	hint.size = Vector2(340, 22)
 	root.add_child(hint)
+	_build_pause_overlay(root)
+
+func _build_pause_overlay(root: Control) -> void:
+	pause_overlay = Control.new()
+	pause_overlay.name = "PauseOverlay"
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.visible = false
+	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(pause_overlay)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.005, 0.012, 0.035, 0.78)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_overlay.add_child(shade)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.offset_left = 18.0
+	center.offset_right = -18.0
+	center.offset_top = 12.0
+	center.offset_bottom = -12.0
+	pause_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(420.0, 430.0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.012, 0.045, 0.12, 0.97)
+	panel_style.border_color = Color(0.0, 0.72, 1.0, 0.95)
+	panel_style.set_border_width_all(3)
+	panel_style.set_corner_radius_all(22)
+	panel_style.shadow_color = Color(0.0, 0.48, 1.0, 0.35)
+	panel_style.shadow_size = 22
+	panel_style.content_margin_left = 28.0
+	panel_style.content_margin_right = 28.0
+	panel_style.content_margin_top = 25.0
+	panel_style.content_margin_bottom = 25.0
+	panel.add_theme_stylebox_override("panel", panel_style)
+	center.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 17)
+	panel.add_child(content)
+
+	var heading := _make_label("Ⅱ   GAME PAUSED", 30, Color(0.92, 0.98, 1.0))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.custom_minimum_size.y = 48.0
+	content.add_child(heading)
+
+	var accent := ColorRect.new()
+	accent.custom_minimum_size = Vector2(0.0, 3.0)
+	accent.color = Color(0.0, 0.78, 1.0)
+	content.add_child(accent)
+
+	var subtitle := _make_label("YOUR RACE IS ON HOLD", 14, Color(0.53, 0.83, 1.0))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(subtitle)
+
+	var resume := _make_pause_button("▶   RESUME", Color(0.02, 0.88, 0.30), Color(0.005, 0.12, 0.055))
+	content.add_child(resume)
+	resume.pressed.connect(_resume_race)
+
+	var replay := _make_pause_button("↻   REPLAY", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
+	content.add_child(replay)
+	replay.pressed.connect(_replay_race)
+
+	var home := _make_pause_button("⌂   HOME", Color(1.0, 0.20, 0.24), Color(0.19, 0.018, 0.035))
+	content.add_child(home)
+	home.pressed.connect(_home_from_pause)
+
+	var footer := _make_label("JOPAN RACING  •  TAKE THE LEAD", 12, Color(0.42, 0.65, 0.78))
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(footer)
+
+func _make_pause_button(caption: String, border_color: Color, fill_color: Color) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0.0, 66.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = fill_color
+	normal.border_color = border_color
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(13)
+	normal.content_margin_left = 18.0
+	normal.content_margin_right = 18.0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = fill_color.lightened(0.18)
+	hover.border_color = border_color.lightened(0.2)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = fill_color.lightened(0.28)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	return button
 
 func _add_touch_button(root: Control, caption: String, offset: Vector2, button_size: Vector2, action: String) -> void:
 	var button := Button.new()
@@ -909,6 +1009,8 @@ func _restart_race() -> void:
 	race_paused = false
 	if pause_button != null:
 		pause_button.text = "PAUSE"
+	if pause_overlay != null:
+		pause_overlay.visible = false
 	race_started = false
 	countdown_remaining = 3.0
 	_update_start_lights()
@@ -948,12 +1050,27 @@ func _toggle_pause() -> void:
 	race_paused = not race_paused
 	if pause_button != null:
 		pause_button.text = "RESUME" if race_paused else "PAUSE"
+	if pause_overlay != null:
+		pause_overlay.visible = race_paused
 	if race_paused:
 		status_label.text = "PAUSED  •  RACE ON HOLD"
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.38))
 	else:
 		status_label.text = "RACE RESUMED"
 		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
+
+func _resume_race() -> void:
+	if not race_paused:
+		return
+	_toggle_pause()
+
+func _replay_race() -> void:
+	_restart_race()
+
+func _home_from_pause() -> void:
+	# The current build has no separate main-menu scene yet; HOME returns to the starting grid.
+	_restart_race()
+	status_label.text = "BACK TO GRID  •  GET READY"
 
 
 func _check_rival_collisions(delta: float) -> void:
