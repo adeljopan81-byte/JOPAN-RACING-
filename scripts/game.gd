@@ -144,6 +144,7 @@ func _build_track() -> void:
 
 	_build_desert_city()
 	_build_trackside_details()
+	_build_renewable_landmarks()
 
 func _build_desert_city() -> void:
 	var building_colors: Array[Color] = [
@@ -238,6 +239,71 @@ func _build_trackside_details() -> void:
 		_add_box(self, Vector3(7.8, 0.72, 0.22), Vector3(0, 6.6, z), sign_mat)
 		_add_box(self, Vector3(0.10, 0.10, 0.28), Vector3(-3.55, 6.6, z - 0.16), cyan_light)
 		_add_box(self, Vector3(0.10, 0.10, 0.28), Vector3(3.55, 6.6, z - 0.16), cyan_light)
+
+
+func _build_renewable_landmarks() -> void:
+	# Distant solar arrays and wind turbines give the desert circuit a distinct clean-energy skyline.
+	var panel_mat := _make_material(Color(0.025, 0.12, 0.20), 0.72, 0.24)
+	var panel_grid_mat := _make_material(Color(0.12, 0.42, 0.58), 0.55, 0.32)
+	var tower_mat := _make_material(Color(0.72, 0.76, 0.78), 0.48, 0.38)
+	var blade_mat := _make_material(Color(0.86, 0.88, 0.87), 0.32, 0.42)
+
+	# Solar farms sit well beyond the barriers so they remain scenery, not driving obstacles.
+	for farm_index in range(8):
+		var side := -1.0 if farm_index % 2 == 0 else 1.0
+		var base_z := -float(farm_index) * 68.0 - 32.0
+		for row_index in range(2):
+			for panel_index in range(5):
+				var panel := _add_box(
+					self,
+					Vector3(3.2, 0.12, 2.0),
+					Vector3(side * (31.0 + float(row_index) * 4.0), 1.65, base_z - float(panel_index) * 4.2),
+					panel_mat
+				)
+				panel.rotation.x = -0.22
+				panel.rotation.z = side * 0.035
+				panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var grid := _add_box(
+					self,
+					Vector3(3.23, 0.025, 0.035),
+					panel.position + Vector3(0.0, 0.075, 0.0),
+					panel_grid_mat
+				)
+				grid.rotation = panel.rotation
+				grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Tall, low-poly turbines form a readable silhouette against the warm desert sky.
+	for turbine_index in range(7):
+		var side := -1.0 if turbine_index % 2 == 0 else 1.0
+		var turbine_z := -float(turbine_index) * 82.0 - 55.0
+		var tower := MeshInstance3D.new()
+		var tower_mesh := CylinderMesh.new()
+		tower_mesh.top_radius = 0.22
+		tower_mesh.bottom_radius = 0.48
+		tower_mesh.height = 17.0
+		tower.mesh = tower_mesh
+		tower.material_override = tower_mat
+		tower.position = Vector3(side * 72.0, 8.5, turbine_z)
+		tower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(tower)
+		var hub_position := Vector3(side * 72.0, 17.0, turbine_z)
+		var hub := MeshInstance3D.new()
+		var hub_mesh := SphereMesh.new()
+		hub_mesh.radius = 0.72
+		hub_mesh.height = 1.44
+		hub.mesh = hub_mesh
+		hub.material_override = blade_mat
+		hub.position = hub_position
+		add_child(hub)
+		for blade_index in range(3):
+			var blade := _add_box(
+				self,
+				Vector3(0.34, 6.8, 0.42),
+				hub_position + Vector3(0.0, 3.5, 0.0),
+				blade_mat
+			)
+			blade.rotation.z = float(blade_index) * TAU / 3.0
+			blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _build_player() -> void:
 	car = CharacterBody3D.new()
