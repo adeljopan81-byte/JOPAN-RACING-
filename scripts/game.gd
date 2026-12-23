@@ -25,6 +25,7 @@ var nitro: float = 100.0
 var distance_done: float = 0.0
 var race_finished: bool = false
 var race_started: bool = false
+var start_lamps: Array[MeshInstance3D] = []
 var countdown_remaining: float = 3.0
 var touch_left: bool = false
 var touch_right: bool = false
@@ -64,7 +65,9 @@ func _ready() -> void:
 	_build_opponents()
 	_build_finish_gate()
 	_build_checkpoints()
+	_build_start_lights()
 	_build_hud()
+	_update_start_lights()
 	_setup_input()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -509,6 +512,37 @@ func _build_checkpoints() -> void:
 			_add_box(self, Vector3(0.35, 4.8, 0.35), Vector3(side_x, 2.4, checkpoint_z), checkpoint_material)
 		_add_box(self, Vector3(16.0, 0.28, 0.35), Vector3(0, 4.8, checkpoint_z), checkpoint_material)
 
+func _build_start_lights() -> void:
+	# Overhead start gantry with three individually controlled signal lamps.
+	var frame_material := _make_material(Color(0.025, 0.045, 0.065), 0.72, 0.28)
+	_add_box(self, Vector3(0.42, 6.4, 0.42), Vector3(-9.0, 3.2, -10.0), frame_material)
+	_add_box(self, Vector3(0.42, 6.4, 0.42), Vector3(9.0, 3.2, -10.0), frame_material)
+	_add_box(self, Vector3(18.4, 0.48, 0.55), Vector3(0.0, 6.25, -10.0), frame_material)
+	for lamp_index in range(3):
+		var lamp := MeshInstance3D.new()
+		var lamp_mesh := SphereMesh.new()
+		lamp_mesh.radius = 0.34
+		lamp_mesh.height = 0.68
+		lamp_mesh.radial_segments = 12
+		lamp_mesh.rings = 6
+		lamp.mesh = lamp_mesh
+		lamp.position = Vector3(float(lamp_index - 1) * 1.35, 6.25, -9.62)
+		lamp.material_override = _make_material(Color(0.16, 0.025, 0.02), 0.1, 0.3)
+		add_child(lamp)
+		start_lamps.append(lamp)
+
+func _update_start_lights() -> void:
+	for lamp_index in range(start_lamps.size()):
+		var lamp_material := start_lamps[lamp_index].material_override as StandardMaterial3D
+		if lamp_material == null:
+			continue
+		var lamp_active := race_started or (3.0 - countdown_remaining) >= float(lamp_index) * 0.85
+		var lamp_color := Color(0.12, 1.0, 0.32) if race_started else (Color(1.0, 0.045, 0.018) if lamp_active else Color(0.16, 0.025, 0.02))
+		lamp_material.albedo_color = lamp_color
+		lamp_material.emission_enabled = lamp_active
+		lamp_material.emission = lamp_color
+		lamp_material.emission_energy_multiplier = 1.6 if lamp_active else 0.0
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -652,9 +686,11 @@ func _physics_process(delta: float) -> void:
 	if not race_started:
 		countdown_remaining = maxf(countdown_remaining - delta, 0.0)
 		if countdown_remaining > 0.0:
+			_update_start_lights()
 			_update_hud()
 			return
 		race_started = true
+		_update_start_lights()
 		status_label.text = "GO!  •  RACE START"
 		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
 	var brake_active := false
@@ -791,6 +827,7 @@ func _restart_race() -> void:
 	race_finished = false
 	race_started = false
 	countdown_remaining = 3.0
+	_update_start_lights()
 	speed_mps = 0.0
 	nitro = 100.0
 	distance_done = 0.0
