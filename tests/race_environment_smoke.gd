@@ -1,6 +1,6 @@
 extends SceneTree
 
-const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
+const GAME_SCRIPT: Script = preload("res://scripts/game.gd")
 
 func _initialize() -> void:
 	var watchdog := create_timer(30.0)
@@ -9,8 +9,13 @@ func _initialize() -> void:
 
 func _run_environment_checks() -> void:
 	print("RACE_ENVIRONMENT_SMOKE_TEST: START")
-	var game: Variant = MAIN_SCENE.instantiate()
-	root.add_child(game)
+	# Build only the world systems under test; avoid starting the full race UI/audio simulation.
+	var game: Variant = Node3D.new()
+	game.set_script(GAME_SCRIPT)
+	game._setup_materials()
+	game._setup_world()
+	game._create_race_environment()
+	game._build_track()
 
 	var shared_environment: WorldEnvironment = game.world_environment
 	var shared_sun: DirectionalLight3D = game.world_sun
@@ -18,7 +23,6 @@ func _run_environment_checks() -> void:
 	var original_environment: Environment = shared_environment.environment
 	var seen_horizons: Array[Color] = []
 
-	# Validate the three atmosphere palettes without rebuilding large scenery meshes.
 	for event_index in range(3):
 		game.selected_race_event = event_index
 		game._update_world_atmosphere()
@@ -31,7 +35,6 @@ func _run_environment_checks() -> void:
 		_fail("The three circuits do not have distinct sky horizon palettes.")
 		return
 
-	# Exercise the real event selection path once and verify safe environment replacement.
 	game.selected_race_event = 0
 	game._update_world_atmosphere()
 	var previous_root: Node3D = game.race_environment_root
