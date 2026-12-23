@@ -66,6 +66,7 @@ var engine_audio_playback: AudioStreamGeneratorPlayback
 var engine_audio_phase: float = 0.0
 var skid_audio_phase: float = 0.0
 var impact_audio_timer: float = 0.0
+var car_damage: float = 0.0
 
 var mat_asphalt := StandardMaterial3D.new()
 var mat_line := StandardMaterial3D.new()
@@ -1182,13 +1183,14 @@ func _physics_process(delta: float) -> void:
 		brake_active = braking
 		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
 		if accelerating:
-			speed_mps = move_toward(speed_mps, MAX_SPEED, ACCELERATION * delta)
+			var damage_speed_limit := MAX_SPEED * (1.0 - car_damage * 0.0035)
+			speed_mps = move_toward(speed_mps, damage_speed_limit, ACCELERATION * delta)
 		else:
 			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
 		if braking:
 			speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
 		if using_nitro:
-			speed_mps = minf(speed_mps + 20.0 * delta, MAX_SPEED + 12.0)
+			speed_mps = minf(speed_mps + 20.0 * delta, MAX_SPEED * (1.0 - car_damage * 0.0035) + 12.0)
 			nitro = maxf(nitro - 24.0 * delta, 0.0)
 		else:
 			nitro = minf(nitro + 5.0 * delta, 100.0)
@@ -1208,7 +1210,8 @@ func _physics_process(delta: float) -> void:
 		steering_input += 1.0
 	steering_input = clampf(steering_input, -1.0, 1.0)
 	# Speed-sensitive lateral grip: the car needs more room to change direction at high speed.
-	var normal_lateral_speed := 4.5 + speed_mps * 0.095
+	var damage_handling_factor := 1.0 - car_damage * 0.002
+	var normal_lateral_speed := (4.5 + speed_mps * 0.095) * damage_handling_factor
 	var drift_lateral_speed := 5.5 + speed_mps * 0.15
 	var lateral_target := steering_input * (drift_lateral_speed if drifting else normal_lateral_speed)
 	var lateral_grip := (3.2 + speed_mps * 0.025) if drifting else (8.0 + speed_mps * 0.07)
@@ -1277,6 +1280,9 @@ func _update_hud() -> void:
 	distance_label.text = "DISTANCE  %03d / 560 M" % int(distance_done)
 	checkpoint_label.text = "CHECKPOINT  %d / 3" % checkpoint_index
 	rank_label.text = "POSITION  %02d / 08" % _get_player_rank()
+	if car_damage >= 70.0 and not race_finished:
+		status_label.text = "CRITICAL DAMAGE  •  %d%%" % int(car_damage)
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.2, 0.16))
 	nitro_bar.value = nitro
 	if collision_flash_time > 0.0:
 		status_label.text = "IMPACT  •  SPEED REDUCED"
@@ -1346,6 +1352,7 @@ func _update_career_label() -> void:
 
 func _restart_race() -> void:
 	race_finished = false
+	car_damage = 0.0
 	race_paused = false
 	if pause_button != null:
 		pause_button.text = "PAUSE"
@@ -1425,6 +1432,7 @@ func _check_rival_collisions(delta: float) -> void:
 		var relative := rival.position - car.position
 		if absf(relative.x) < 2.05 and absf(relative.z) < 3.1:
 			speed_mps *= 0.52
+			car_damage = minf(car_damage + 18.0, 100.0)
 			car.velocity.x += -signf(relative.x) * 5.5
 			car.position.x = clampf(car.position.x - signf(relative.x) * 0.65, -8.6, 8.6)
 			collision_cooldown = 1.15
