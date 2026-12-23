@@ -21,10 +21,20 @@ jobs:
           include-templates: false
 
       - name: Import and parse project
-        run: godot --headless --editor --path . --quit
+        run: |
+          output=$(godot --headless --editor --path . --quit 2>&1)
+          echo "$output"
+          if echo "$output" | grep -E "SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script"; then
+            exit 1
+          fi
 
       - name: Launch main scene briefly
-        run: godot --headless --path . --quit-after 3
+        run: |
+          output=$(godot --headless --path . --quit-after 3 2>&1)
+          echo "$output"
+          if echo "$output" | grep -E "SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script"; then
+            exit 1
+          fi
 
       - name: Test all race environment switches
         run: |
