@@ -1292,9 +1292,7 @@ func _physics_process(delta: float) -> void:
 		brake_active = braking
 		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
 		if accelerating:
-			var damage_speed_limit := MAX_SPEED * (1.0 - car_damage * 0.0035)
-			var upgraded_speed_limit := _get_upgraded_max_speed() * (1.0 - car_damage * 0.0035)
-			damage_speed_limit = minf(damage_speed_limit, upgraded_speed_limit)
+			var damage_speed_limit := _get_upgraded_max_speed() * (1.0 - car_damage * 0.0035)
 			speed_mps = move_toward(speed_mps, damage_speed_limit, _get_upgraded_acceleration() * delta)
 		else:
 			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
@@ -1480,7 +1478,7 @@ func _restart_race() -> void:
 	countdown_remaining = 3.0
 	_update_start_lights()
 	speed_mps = 0.0
-	nitro = 100.0
+	nitro = _get_upgraded_nitro_capacity()
 	distance_done = 0.0
 	checkpoint_index = 0
 	drifting = false
