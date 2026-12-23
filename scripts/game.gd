@@ -10,6 +10,8 @@ const BRAKING: float = 48.0
 const STEERING: float = 18.0
 const RIVAL_MIN_SPEED: float = 34.0
 const RIVAL_MAX_SPEED: float = 58.0
+const CAR_PAINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.0, 0.72, 0.95), Color(0.95, 0.12, 0.08), Color(0.62, 0.18, 1.0)]
+const CAR_PAINT_NAMES: Array[String] = ["ICE WHITE", "ELECTRIC BLUE", "RACE RED", "VIOLET PULSE"]
 
 var car: CharacterBody3D
 var car_visual: Node3D
@@ -52,6 +54,8 @@ var race_paused: bool = false
 var pause_button: Button
 var pause_overlay: Control
 var main_menu_overlay: Control
+var garage_overlay: Control
+var selected_paint: int = 1
 var coins: int = 0
 var races_completed: int = 0
 var best_rank: int = 8
@@ -78,6 +82,7 @@ func _ready() -> void:
 	_build_start_lights()
 	_build_hud()
 	_build_main_menu()
+	_build_garage()
 	race_paused = true
 	_update_start_lights()
 	_setup_input()
@@ -333,6 +338,7 @@ func _build_player() -> void:
 	car_visual.name = "CarVisual"
 	car.add_child(car_visual)
 	_add_car_model(car_visual, Color(0.0, 0.72, 0.95), true)
+	_apply_car_paint()
 	_build_vehicle_effects()
 	_build_impact_effect()
 
@@ -846,10 +852,9 @@ func _build_main_menu() -> void:
 	content.add_child(start)
 	start.pressed.connect(_start_race_from_menu)
 
-	var garage := _make_pause_button("GARAGE  •  COMING SOON", Color(0.0, 0.58, 0.82), Color(0.012, 0.065, 0.12))
-	garage.disabled = true
-	garage.modulate = Color(0.58, 0.68, 0.76, 0.8)
+	var garage := _make_pause_button("◆   ENTER GARAGE", Color(0.0, 0.72, 1.0), Color(0.012, 0.065, 0.12))
 	content.add_child(garage)
+	garage.pressed.connect(_open_garage)
 
 	career_label = _make_label("", 14, Color(0.72, 0.88, 1.0))
 	career_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -858,6 +863,97 @@ func _build_main_menu() -> void:
 	var footer := _make_label("DESERT CIRCUIT  •  8 DRIVERS", 13, Color(0.48, 0.68, 0.82))
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(footer)
+
+
+func _build_garage() -> void:
+	garage_overlay = Control.new()
+	garage_overlay.name = "GarageOverlay"
+	garage_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	garage_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	garage_overlay.visible = false
+	root_menu_layer_add(garage_overlay)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.003, 0.009, 0.025, 0.82)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	garage_overlay.add_child(shade)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.offset_left = 18.0
+	center.offset_right = -18.0
+	garage_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(460.0, 470.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.008, 0.035, 0.095, 0.99)
+	style.border_color = Color(0.0, 0.78, 1.0, 1.0)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(22)
+	style.content_margin_left = 28.0
+	style.content_margin_right = 28.0
+	style.content_margin_top = 26.0
+	style.content_margin_bottom = 24.0
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 14)
+	panel.add_child(content)
+	var title := _make_label("JOPAN  /  GARAGE", 27, Color(0.92, 0.98, 1.0))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(title)
+	var subtitle := _make_label("CHOOSE YOUR SIGNATURE PAINT", 13, Color(0.0, 0.78, 1.0))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(subtitle)
+	var balance := _make_label("", 15, Color(0.68, 0.86, 1.0))
+	balance.name = "GarageBalance"
+	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(balance)
+	for paint_index in range(CAR_PAINTS.size()):
+		var paint_button := _make_pause_button(CAR_PAINT_NAMES[paint_index], CAR_PAINTS[paint_index], Color(0.012, 0.065, 0.12))
+		paint_button.custom_minimum_size.y = 58.0
+		paint_button.add_theme_color_override("font_color", CAR_PAINTS[paint_index].lightened(0.2))
+		content.add_child(paint_button)
+		paint_button.pressed.connect(_select_car_paint.bind(paint_index))
+	var back := _make_pause_button("←   BACK TO MAIN MENU", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
+	content.add_child(back)
+	back.pressed.connect(_close_garage)
+	_update_garage_balance()
+
+func _open_garage() -> void:
+	if main_menu_overlay != null:
+		main_menu_overlay.visible = false
+	if garage_overlay != null:
+		garage_overlay.visible = true
+	_update_garage_balance()
+
+func _close_garage() -> void:
+	if garage_overlay != null:
+		garage_overlay.visible = false
+	if main_menu_overlay != null:
+		main_menu_overlay.visible = true
+
+func _select_car_paint(paint_index: int) -> void:
+	if paint_index < 0 or paint_index >= CAR_PAINTS.size():
+		return
+	selected_paint = paint_index
+	_apply_car_paint()
+	_save_career()
+	_update_garage_balance()
+
+func _apply_car_paint() -> void:
+	if car_visual != null:
+		car_visual.modulate = CAR_PAINTS[clampi(selected_paint, 0, CAR_PAINTS.size() - 1)]
+
+func _update_garage_balance() -> void:
+	if garage_overlay == null:
+		return
+	var balance := garage_overlay.find_child("GarageBalance", true, false) as Label
+	if balance != null:
+		balance.text = "CREDITS  %d    •    SELECTED  %s" % [coins, CAR_PAINT_NAMES[selected_paint]]
 
 func root_menu_layer_add(overlay: Control) -> void:
 	var menu_layer := CanvasLayer.new()
@@ -1157,6 +1253,7 @@ func _load_career_save() -> void:
 	var error := save.load("user://jopan_racing_save.cfg")
 	if error == OK:
 		coins = int(save.get_value("career", "coins", 0))
+		selected_paint = clampi(int(save.get_value("career", "selected_paint", 1)), 0, CAR_PAINTS.size() - 1)
 		races_completed = int(save.get_value("career", "races_completed", 0))
 		best_rank = int(save.get_value("career", "best_rank", 8))
 		best_distance = float(save.get_value("career", "best_distance", 0.0))
@@ -1164,6 +1261,7 @@ func _load_career_save() -> void:
 func _save_career() -> void:
 	var save := ConfigFile.new()
 	save.set_value("career", "coins", coins)
+	save.set_value("career", "selected_paint", selected_paint)
 	save.set_value("career", "races_completed", races_completed)
 	save.set_value("career", "best_rank", best_rank)
 	save.set_value("career", "best_distance", best_distance)
