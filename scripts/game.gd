@@ -8,6 +8,8 @@ const MAX_SPEED: float = 72.0
 const ACCELERATION: float = 25.0
 const BRAKING: float = 48.0
 const STEERING: float = 18.0
+const UPGRADE_COSTS: Array[int] = [500, 1000, 1800]
+const UPGRADE_MAX_LEVEL: int = 3
 const RIVAL_MIN_SPEED: float = 34.0
 const RIVAL_MAX_SPEED: float = 58.0
 const CAR_PAINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.0, 0.72, 0.95), Color(0.95, 0.12, 0.08), Color(0.62, 0.18, 1.0)]
@@ -56,6 +58,9 @@ var pause_overlay: Control
 var main_menu_overlay: Control
 var garage_overlay: Control
 var selected_paint: int = 1
+var engine_upgrade: int = 0
+var handling_upgrade: int = 0
+var nitro_upgrade: int = 0
 var coins: int = 0
 var races_completed: int = 0
 var best_rank: int = 8
@@ -854,7 +859,7 @@ func _build_main_menu() -> void:
 	main_menu_overlay.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(460.0, 470.0)
+	panel.custom_minimum_size = Vector2(460.0, 650.0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.008, 0.035, 0.095, 0.98)
 	style.border_color = Color(0.0, 0.72, 1.0, 1.0)
@@ -962,6 +967,15 @@ func _build_garage() -> void:
 		paint_button.add_theme_color_override("font_color", CAR_PAINTS[paint_index].lightened(0.2))
 		content.add_child(paint_button)
 		paint_button.pressed.connect(_select_car_paint.bind(paint_index))
+	var upgrade_title := _make_label("PERFORMANCE UPGRADES", 16, Color(0.0, 0.82, 1.0))
+	upgrade_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(upgrade_title)
+	for upgrade_type in ["engine", "handling", "nitro"]:
+		var upgrade_button := _make_pause_button("", Color(0.0, 0.72, 1.0), Color(0.012, 0.065, 0.12))
+		upgrade_button.name = "Upgrade_" + upgrade_type
+		upgrade_button.custom_minimum_size.y = 48.0
+		content.add_child(upgrade_button)
+		upgrade_button.pressed.connect(_buy_car_upgrade.bind(upgrade_type))
 	var back := _make_pause_button("←   BACK TO MAIN MENU", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
 	content.add_child(back)
 	back.pressed.connect(_close_garage)
@@ -979,6 +993,51 @@ func _close_garage() -> void:
 		garage_overlay.visible = false
 	if main_menu_overlay != null:
 		main_menu_overlay.visible = true
+
+func _buy_car_upgrade(upgrade_type: String) -> void:
+	var current_level := 0
+	match upgrade_type:
+		"engine":
+			current_level = engine_upgrade
+		"handling":
+			current_level = handling_upgrade
+		"nitro":
+			current_level = nitro_upgrade
+		_:
+			return
+	if current_level >= UPGRADE_MAX_LEVEL:
+		return
+	var cost: int = UPGRADE_COSTS[current_level]
+	if coins < cost:
+		return
+	coins -= cost
+	match upgrade_type:
+		"engine":
+			engine_upgrade += 1
+		"handling":
+			handling_upgrade += 1
+		"nitro":
+			nitro_upgrade += 1
+	_save_career()
+	_update_garage_balance()
+	_update_career_label()
+
+
+func _get_upgraded_max_speed() -> float:
+	return MAX_SPEED * (1.0 + float(engine_upgrade) * 0.07)
+
+
+func _get_upgraded_acceleration() -> float:
+	return ACCELERATION * (1.0 + float(engine_upgrade) * 0.12)
+
+
+func _get_upgraded_handling() -> float:
+	return 1.0 + float(handling_upgrade) * 0.14
+
+
+func _get_upgraded_nitro_capacity() -> float:
+	return 100.0 + float(nitro_upgrade) * 20.0
+
 
 func _select_car_paint(paint_index: int) -> void:
 	if paint_index < 0 or paint_index >= CAR_PAINTS.size():
@@ -1003,6 +1062,20 @@ func _update_garage_balance() -> void:
 		if paint_button != null:
 			paint_button.text = ("✓  " if paint_index == selected_paint else "") + CAR_PAINT_NAMES[paint_index]
 			paint_button.modulate = Color(1.0, 1.0, 1.0, 1.0) if paint_index == selected_paint else Color(0.72, 0.82, 0.9, 0.88)
+	var upgrade_levels := {"engine": engine_upgrade, "handling": handling_upgrade, "nitro": nitro_upgrade}
+	var upgrade_titles := {"engine": "ENGINE", "handling": "HANDLING", "nitro": "NITRO"}
+	for upgrade_type in ["engine", "handling", "nitro"]:
+		var level: int = upgrade_levels[upgrade_type]
+		var upgrade_button := garage_overlay.find_child("Upgrade_" + upgrade_type, true, false) as Button
+		if upgrade_button == null:
+			continue
+		if level >= UPGRADE_MAX_LEVEL:
+			upgrade_button.text = "%s  •  MAX LEVEL %d/3" % [upgrade_titles[upgrade_type], level]
+			upgrade_button.disabled = true
+		else:
+			var cost: int = UPGRADE_COSTS[level]
+			upgrade_button.text = "%s  •  LEVEL %d → %d  •  %d CREDITS" % [upgrade_titles[upgrade_type], level, level + 1, cost]
+			upgrade_button.disabled = coins < cost
 
 func root_menu_layer_add(overlay: Control) -> void:
 	var menu_layer := CanvasLayer.new()
@@ -1220,16 +1293,18 @@ func _physics_process(delta: float) -> void:
 		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
 		if accelerating:
 			var damage_speed_limit := MAX_SPEED * (1.0 - car_damage * 0.0035)
-			speed_mps = move_toward(speed_mps, damage_speed_limit, ACCELERATION * delta)
+			var upgraded_speed_limit := _get_upgraded_max_speed() * (1.0 - car_damage * 0.0035)
+			damage_speed_limit = minf(damage_speed_limit, upgraded_speed_limit)
+			speed_mps = move_toward(speed_mps, damage_speed_limit, _get_upgraded_acceleration() * delta)
 		else:
 			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
 		if braking:
 			speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
 		if using_nitro:
-			speed_mps = minf(speed_mps + 20.0 * delta, MAX_SPEED * (1.0 - car_damage * 0.0035) + 12.0)
+			speed_mps = minf(speed_mps + (20.0 + float(engine_upgrade) * 2.0) * delta, _get_upgraded_max_speed() * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
 			nitro = maxf(nitro - 24.0 * delta, 0.0)
 		else:
-			nitro = minf(nitro + 5.0 * delta, 100.0)
+			nitro = minf(nitro + 5.0 * delta, _get_upgraded_nitro_capacity())
 
 	_set_brake_lights(brake_active)
 	var handbrake_pressed := Input.is_action_pressed("handbrake") or touch_drift
@@ -1246,7 +1321,7 @@ func _physics_process(delta: float) -> void:
 		steering_input += 1.0
 	steering_input = clampf(steering_input, -1.0, 1.0)
 	# Speed-sensitive lateral grip: the car needs more room to change direction at high speed.
-	var damage_handling_factor := 1.0 - car_damage * 0.002
+	var damage_handling_factor := _get_upgraded_handling() * (1.0 - car_damage * 0.002)
 	var normal_lateral_speed := (4.5 + speed_mps * 0.095) * damage_handling_factor
 	var drift_lateral_speed := 5.5 + speed_mps * 0.15
 	var lateral_target := steering_input * (drift_lateral_speed if drifting else normal_lateral_speed)
@@ -1352,6 +1427,9 @@ func _load_career_save() -> void:
 	var error := save.load("user://jopan_racing_save.cfg")
 	if error == OK:
 		coins = int(save.get_value("career", "coins", 0))
+		engine_upgrade = clampi(int(save.get_value("career", "engine_upgrade", 0)), 0, UPGRADE_MAX_LEVEL)
+		handling_upgrade = clampi(int(save.get_value("career", "handling_upgrade", 0)), 0, UPGRADE_MAX_LEVEL)
+		nitro_upgrade = clampi(int(save.get_value("career", "nitro_upgrade", 0)), 0, UPGRADE_MAX_LEVEL)
 		selected_paint = clampi(int(save.get_value("career", "selected_paint", 1)), 0, CAR_PAINTS.size() - 1)
 		races_completed = int(save.get_value("career", "races_completed", 0))
 		best_rank = int(save.get_value("career", "best_rank", 8))
@@ -1360,6 +1438,9 @@ func _load_career_save() -> void:
 func _save_career() -> void:
 	var save := ConfigFile.new()
 	save.set_value("career", "coins", coins)
+	save.set_value("career", "engine_upgrade", engine_upgrade)
+	save.set_value("career", "handling_upgrade", handling_upgrade)
+	save.set_value("career", "nitro_upgrade", nitro_upgrade)
 	save.set_value("career", "selected_paint", selected_paint)
 	save.set_value("career", "races_completed", races_completed)
 	save.set_value("career", "best_rank", best_rank)
