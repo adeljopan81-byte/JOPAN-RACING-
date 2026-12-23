@@ -16,6 +16,9 @@ const CAR_PAINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.0, 0.72, 0.95), 
 const CAR_PAINT_NAMES: Array[String] = ["ICE WHITE", "ELECTRIC BLUE", "RACE RED", "VIOLET PULSE"]
 const CAR_NAMES: Array[String] = ["JOPAN VORTEX", "DESERT GT", "APEX X"]
 const CAR_COSTS: Array[int] = [0, 1500, 3500]
+const RACE_EVENT_NAMES: Array[String] = ["ROOKIE CUP", "PRO CIRCUIT", "ELITE CHALLENGE"]
+const RACE_EVENT_REWARD_MULTIPLIERS: Array[float] = [1.0, 1.5, 2.0]
+const RACE_EVENT_RIVAL_SPEEDS: Array[Vector2] = [Vector2(34.0, 58.0), Vector2(42.0, 64.0), Vector2(50.0, 70.0)]
 
 var car: CharacterBody3D
 var car_visual: Node3D
@@ -61,6 +64,8 @@ var main_menu_overlay: Control
 var garage_overlay: Control
 var selected_paint: int = 1
 var selected_car: int = 0
+var selected_race_event: int = 0
+var race_event_buttons: Array[Button] = []
 var unlocked_cars: Array[int] = [0]
 var car_style_details: Node3D
 var engine_upgrade: int = 0
@@ -629,7 +634,8 @@ func _build_opponents() -> void:
 		add_child(rival)
 		_add_car_model(rival, colors[i % colors.size()], false)
 		rivals.append(rival)
-		rival_speeds.append(rng.randf_range(RIVAL_MIN_SPEED, RIVAL_MAX_SPEED))
+		var speed_range: Vector2 = RACE_EVENT_RIVAL_SPEEDS[selected_race_event]
+		rival_speeds.append(rng.randf_range(speed_range.x, speed_range.y))
 		rival_lane_targets.append(rival.position.x)
 		rival_decision_timers.append(rng.randf_range(0.8, 2.0))
 
@@ -900,6 +906,23 @@ func _build_main_menu() -> void:
 	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(tagline)
 
+	var event_heading := _make_label("SELECT RACE EVENT", 15, Color(0.0, 0.82, 1.0))
+	event_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(event_heading)
+	var event_row := HBoxContainer.new()
+	event_row.add_theme_constant_override("separation", 8)
+	event_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(event_row)
+	for event_index in range(RACE_EVENT_NAMES.size()):
+		var event_button := _make_pause_button(RACE_EVENT_NAMES[event_index], Color(0.0, 0.72, 1.0), Color(0.012, 0.065, 0.12))
+		event_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		event_button.custom_minimum_size = Vector2(0.0, 54.0)
+		event_button.add_theme_font_size_override("font_size", 12)
+		event_row.add_child(event_button)
+		race_event_buttons.append(event_button)
+		event_button.pressed.connect(_select_race_event.bind(event_index))
+	_update_race_event_buttons()
+
 	var start := _make_pause_button("▶   START RACE", Color(0.02, 0.92, 0.34), Color(0.005, 0.15, 0.065))
 	start.custom_minimum_size.y = 78.0
 	start.add_theme_font_size_override("font_size", 25)
@@ -914,7 +937,7 @@ func _build_main_menu() -> void:
 	career_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(career_label)
 	_update_career_label()
-	var footer := _make_label("DESERT CIRCUIT  •  8 DRIVERS", 13, Color(0.48, 0.68, 0.82))
+	var footer := _make_label("DESERT CIRCUIT  •  %s  •  8 DRIVERS" % RACE_EVENT_NAMES[selected_race_event], 13, Color(0.48, 0.68, 0.82))
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(footer)
 
@@ -1202,6 +1225,24 @@ func root_menu_layer_add(overlay: Control) -> void:
 	menu_layer.name = "MainMenuLayer"
 	add_child(menu_layer)
 	menu_layer.add_child(overlay)
+
+func _select_race_event(event_index: int) -> void:
+	if event_index < 0 or event_index >= RACE_EVENT_NAMES.size():
+		return
+	selected_race_event = event_index
+	var speed_range: Vector2 = RACE_EVENT_RIVAL_SPEEDS[selected_race_event]
+	for rival_index in range(rival_speeds.size()):
+		rival_speeds[rival_index] = rng.randf_range(speed_range.x, speed_range.y)
+	_update_race_event_buttons()
+	if status_label != null:
+		status_label.text = "%s SELECTED" % RACE_EVENT_NAMES[selected_race_event]
+
+func _update_race_event_buttons() -> void:
+	for event_index in range(race_event_buttons.size()):
+		var event_button := race_event_buttons[event_index]
+		var selected := event_index == selected_race_event
+		event_button.text = ("✓ " if selected else "") + RACE_EVENT_NAMES[event_index]
+		event_button.modulate = Color(0.55, 1.0, 1.0) if selected else Color.WHITE
 
 func _start_race_from_menu() -> void:
 	if main_menu_overlay != null:
@@ -1582,7 +1623,8 @@ func _save_career() -> void:
 
 func _record_race_result() -> void:
 	var final_rank := _get_player_rank()
-	var reward := maxi(50, 250 - (final_rank - 1) * 25)
+	var base_reward := maxi(50, 250 - (final_rank - 1) * 25)
+	var reward := roundi(float(base_reward) * RACE_EVENT_REWARD_MULTIPLIERS[selected_race_event])
 	coins += reward
 	races_completed += 1
 	best_rank = mini(best_rank, final_rank)
@@ -1629,7 +1671,8 @@ func _restart_race() -> void:
 		wheel_mount.rotation = Vector3.ZERO
 	for index in range(rivals.size()):
 		rivals[index].position = Vector3([-5.8, 5.8, -1.9, 2.0, -5.8, 5.8, 0.0][index], 0.0, -float(index + 1) * 66.0)
-		rival_speeds[index] = rng.randf_range(RIVAL_MIN_SPEED, RIVAL_MAX_SPEED)
+		var speed_range: Vector2 = RACE_EVENT_RIVAL_SPEEDS[selected_race_event]
+		rival_speeds[index] = rng.randf_range(speed_range.x, speed_range.y)
 		rival_lane_targets[index] = rivals[index].position.x
 		rival_decision_timers[index] = rng.randf_range(0.8, 2.0)
 	status_label.text = "READY  •  TAP GO"
