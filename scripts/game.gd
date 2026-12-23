@@ -51,6 +51,7 @@ var rng := RandomNumberGenerator.new()
 var race_paused: bool = false
 var pause_button: Button
 var pause_overlay: Control
+var main_menu_overlay: Control
 
 var mat_asphalt := StandardMaterial3D.new()
 var mat_line := StandardMaterial3D.new()
@@ -70,6 +71,8 @@ func _ready() -> void:
 	_build_checkpoints()
 	_build_start_lights()
 	_build_hud()
+	_build_main_menu()
+	race_paused = true
 	_update_start_lights()
 	_setup_input()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -773,6 +776,94 @@ func _build_pause_overlay(root: Control) -> void:
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(footer)
 
+
+func _build_main_menu() -> void:
+	main_menu_overlay = Control.new()
+	main_menu_overlay.name = "MainMenuOverlay"
+	main_menu_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	main_menu_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_menu_layer_add(main_menu_overlay)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.004, 0.012, 0.035, 0.70)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	main_menu_overlay.add_child(shade)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.offset_left = 18.0
+	center.offset_right = -18.0
+	center.offset_top = 10.0
+	center.offset_bottom = -10.0
+	main_menu_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(460.0, 470.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.008, 0.035, 0.095, 0.98)
+	style.border_color = Color(0.0, 0.72, 1.0, 1.0)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(24)
+	style.shadow_color = Color(0.0, 0.48, 1.0, 0.38)
+	style.shadow_size = 24
+	style.content_margin_left = 30.0
+	style.content_margin_right = 30.0
+	style.content_margin_top = 30.0
+	style.content_margin_bottom = 28.0
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 18)
+	panel.add_child(content)
+
+	var brand := _make_label("JOPAN", 42, Color(0.92, 0.98, 1.0))
+	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(brand)
+	var racing := _make_label("R A C I N G", 21, Color(0.0, 0.78, 1.0))
+	racing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(racing)
+
+	var line := ColorRect.new()
+	line.custom_minimum_size.y = 3.0
+	line.color = Color(0.0, 0.72, 1.0)
+	content.add_child(line)
+
+	var tagline := _make_label("OWN THE TRACK  •  BE THE LEGEND", 13, Color(0.64, 0.79, 0.91))
+	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(tagline)
+
+	var start := _make_pause_button("▶   START RACE", Color(0.02, 0.92, 0.34), Color(0.005, 0.15, 0.065))
+	start.custom_minimum_size.y = 78.0
+	start.add_theme_font_size_override("font_size", 25)
+	content.add_child(start)
+	start.pressed.connect(_start_race_from_menu)
+
+	var garage := _make_pause_button("GARAGE  •  COMING SOON", Color(0.0, 0.58, 0.82), Color(0.012, 0.065, 0.12))
+	garage.disabled = true
+	garage.modulate = Color(0.58, 0.68, 0.76, 0.8)
+	content.add_child(garage)
+
+	var footer := _make_label("DESERT CIRCUIT  •  8 DRIVERS", 13, Color(0.48, 0.68, 0.82))
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(footer)
+
+func root_menu_layer_add(overlay: Control) -> void:
+	var menu_layer := CanvasLayer.new()
+	menu_layer.name = "MainMenuLayer"
+	add_child(menu_layer)
+	menu_layer.add_child(overlay)
+
+func _start_race_from_menu() -> void:
+	if main_menu_overlay != null:
+		main_menu_overlay.visible = false
+	if pause_overlay != null:
+		pause_overlay.visible = false
+	race_paused = false
+	_restart_race()
+
+
 func _make_pause_button(caption: String, border_color: Color, fill_color: Color) -> Button:
 	var button := Button.new()
 	button.text = caption
@@ -1068,9 +1159,13 @@ func _replay_race() -> void:
 	_restart_race()
 
 func _home_from_pause() -> void:
-	# The current build has no separate main-menu scene yet; HOME returns to the starting grid.
 	_restart_race()
-	status_label.text = "BACK TO GRID  •  GET READY"
+	race_paused = true
+	if pause_overlay != null:
+		pause_overlay.visible = false
+	if main_menu_overlay != null:
+		main_menu_overlay.visible = true
+	status_label.text = "MAIN MENU"
 
 
 func _check_rival_collisions(delta: float) -> void:
