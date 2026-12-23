@@ -96,14 +96,20 @@ func _setup_world() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.64, 0.78)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.78
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# A restrained distance haze softens the desert horizon and adds depth at speed.
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.72, 0.47, 0.31)
+	env.fog_density = 0.0018
+	env.fog_sun_scatter = 0.18
 	world_env.environment = env
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_energy = 1.45
+	sun.light_color = Color(1.0, 0.78, 0.58)
+	sun.light_energy = 1.35
 	sun.shadow_enabled = true
 	add_child(sun)
 
@@ -180,11 +186,23 @@ func _build_trackside_details() -> void:
 			add_child(rock)
 
 	# Repeating reflective blocks and roadside racing lamps establish track rhythm.
+	# Low cyan edge guides and warm shoulder markers create a stronger racing line.
+	var edge_glow := _make_material(Color(0.0, 0.38, 0.62), 0.2, 0.3)
+	edge_glow.emission_enabled = true
+	edge_glow.emission = Color(0.0, 0.34, 0.82)
+	edge_glow.emission_energy_multiplier = 0.75
+	var shoulder_mat := _make_material(Color(0.31, 0.20, 0.13), 0.0, 1.0)
+	for side in [-1.0, 1.0]:
+		_add_box(self, Vector3(1.35, 0.035, TRACK_LENGTH + 150.0), Vector3(side * 12.35, -0.20, -TRACK_LENGTH * 0.42), shoulder_mat)
+		_add_box(self, Vector3(0.075, 0.055, TRACK_LENGTH + 150.0), Vector3(side * 10.72, 0.025, -TRACK_LENGTH * 0.42), edge_glow)
 	for index in range(40):
 		var z := -float(index) * 14.0 - 4.0
 		for side in [-1.0, 1.0]:
 			var reflector := _add_box(self, Vector3(0.18, 0.24, 1.25), Vector3(side * 11.22, 0.72, z), hazard_gold if index % 2 == 0 else hazard_dark)
 			reflector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if index % 2 == 0:
+				var guide := _add_box(self, Vector3(0.07, 0.07, 2.4), Vector3(side * 10.72, 0.06, z - 1.0), edge_glow)
+				guide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	for index in range(14):
 		var z := -float(index) * 42.0 - 12.0
@@ -252,7 +270,6 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 		_add_ellipsoid(parent, Vector3(0.48, 0.46, 0.92), Vector3(side * 0.86, 0.68, -1.34), body_mat)
 		_add_ellipsoid(parent, Vector3(0.48, 0.46, 0.92), Vector3(side * 0.86, 0.68, 1.34), body_mat)
 	# Long low bonnet and front splitter.
-	_add_box(parent, Vector3(1.92, 0.10, 0.48), Vector3(0, 0.48, -2.02), carbon_mat)
 	_add_box(parent, Vector3(1.92, 0.10, 0.48), Vector3(0, 0.48, -2.02), carbon_mat)
 	_add_box(parent, Vector3(1.54, 0.07, 0.22), Vector3(0, 0.43, -2.22), trim_mat)
 	# Wide rear shoulders and side skirts make the silhouette feel planted.
