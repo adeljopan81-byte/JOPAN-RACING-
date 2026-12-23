@@ -3,9 +3,10 @@ extends SceneTree
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 
 func _initialize() -> void:
-	call_deferred("_run_environment_checks")
+	_run_environment_checks()
 
 func _run_environment_checks() -> void:
+	print("RACE_ENVIRONMENT_SMOKE_TEST: START")
 	var game: Variant = MAIN_SCENE.instantiate()
 	root.add_child(game)
 
