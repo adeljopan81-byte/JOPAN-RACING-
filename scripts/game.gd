@@ -914,6 +914,7 @@ func _build_garage() -> void:
 	content.add_child(balance)
 	for paint_index in range(CAR_PAINTS.size()):
 		var paint_button := _make_pause_button(CAR_PAINT_NAMES[paint_index], CAR_PAINTS[paint_index], Color(0.012, 0.065, 0.12))
+		paint_button.name = "PaintOption_%d" % paint_index
 		paint_button.custom_minimum_size.y = 58.0
 		paint_button.add_theme_color_override("font_color", CAR_PAINTS[paint_index].lightened(0.2))
 		content.add_child(paint_button)
@@ -954,6 +955,11 @@ func _update_garage_balance() -> void:
 	var balance := garage_overlay.find_child("GarageBalance", true, false) as Label
 	if balance != null:
 		balance.text = "CREDITS  %d    •    SELECTED  %s" % [coins, CAR_PAINT_NAMES[selected_paint]]
+	for paint_index in range(CAR_PAINTS.size()):
+		var paint_button := garage_overlay.find_child("PaintOption_%d" % paint_index, true, false) as Button
+		if paint_button != null:
+			paint_button.text = ("✓  " if paint_index == selected_paint else "") + CAR_PAINT_NAMES[paint_index]
+			paint_button.modulate = Color(1.0, 1.0, 1.0, 1.0) if paint_index == selected_paint else Color(0.72, 0.82, 0.9, 0.88)
 
 func root_menu_layer_add(overlay: Control) -> void:
 	var menu_layer := CanvasLayer.new()
