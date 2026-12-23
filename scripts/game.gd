@@ -67,6 +67,9 @@ var selected_paint: int = 1
 var selected_car: int = 0
 var selected_race_event: int = 0
 var race_environment_root: Node3D
+var world_environment: WorldEnvironment
+var world_sky_material: ProceduralSkyMaterial
+var world_sun: DirectionalLight3D
 var race_event_buttons: Array[Button] = []
 var unlocked_cars: Array[int] = [0]
 var car_style_details: Node3D
@@ -131,35 +134,69 @@ func _setup_materials() -> void:
 	mat_wheel.roughness = 0.98
 
 func _setup_world() -> void:
-	var world_env := WorldEnvironment.new()
+	world_environment = WorldEnvironment.new()
+	world_environment.name = "RaceWorldEnvironment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.035, 0.12, 0.23)
-	sky_mat.sky_horizon_color = Color(0.82, 0.48, 0.25)
-	sky_mat.ground_bottom_color = Color(0.12, 0.10, 0.09)
-	sky_mat.ground_horizon_color = Color(0.42, 0.29, 0.20)
-	sky.sky_material = sky_mat
+	world_sky_material = ProceduralSkyMaterial.new()
+	sky.sky_material = world_sky_material
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.64, 0.78)
-	env.ambient_light_energy = 0.78
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	# A restrained distance haze softens the desert horizon and adds depth at speed.
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.72, 0.47, 0.31)
-	env.fog_density = 0.0018
-	env.fog_sun_scatter = 0.18
-	world_env.environment = env
-	add_child(world_env)
+	env.fog_sun_scatter = 0.12
+	world_environment.environment = env
+	add_child(world_environment)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_color = Color(1.0, 0.78, 0.58)
-	sun.light_energy = 1.35
-	sun.shadow_enabled = true
-	add_child(sun)
+	world_sun = DirectionalLight3D.new()
+	world_sun.name = "RaceSun"
+	world_sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	world_sun.shadow_enabled = false
+	add_child(world_sun)
+	_update_world_atmosphere()
+
+func _update_world_atmosphere() -> void:
+	if world_environment == null or world_environment.environment == null or world_sky_material == null or world_sun == null:
+		return
+	var env := world_environment.environment
+	match selected_race_event:
+		0:
+			# Warm desert: amber horizon, sunlit sand and soft warm haze.
+			world_sky_material.sky_top_color = Color(0.035, 0.12, 0.23)
+			world_sky_material.sky_horizon_color = Color(0.82, 0.48, 0.25)
+			world_sky_material.ground_bottom_color = Color(0.12, 0.10, 0.09)
+			world_sky_material.ground_horizon_color = Color(0.42, 0.29, 0.20)
+			env.ambient_light_color = Color(0.72, 0.58, 0.43)
+			env.ambient_light_energy = 0.78
+			env.fog_light_color = Color(0.72, 0.47, 0.31)
+			env.fog_density = 0.0018
+			world_sun.light_color = Color(1.0, 0.78, 0.58)
+			world_sun.light_energy = 1.25
+		1:
+			# Coast: brighter blue sky and turquoise sea haze.
+			world_sky_material.sky_top_color = Color(0.035, 0.24, 0.39)
+			world_sky_material.sky_horizon_color = Color(0.34, 0.72, 0.78)
+			world_sky_material.ground_bottom_color = Color(0.035, 0.16, 0.20)
+			world_sky_material.ground_horizon_color = Color(0.28, 0.52, 0.52)
+			env.ambient_light_color = Color(0.48, 0.72, 0.82)
+			env.ambient_light_energy = 0.88
+			env.fog_light_color = Color(0.34, 0.68, 0.75)
+			env.fog_density = 0.00135
+			world_sun.light_color = Color(0.72, 0.90, 1.0)
+			world_sun.light_energy = 1.18
+		2:
+			# Mountains: cool high-altitude light and a denser blue-grey horizon.
+			world_sky_material.sky_top_color = Color(0.045, 0.10, 0.20)
+			world_sky_material.sky_horizon_color = Color(0.43, 0.58, 0.70)
+			world_sky_material.ground_bottom_color = Color(0.10, 0.14, 0.19)
+			world_sky_material.ground_horizon_color = Color(0.28, 0.37, 0.44)
+			env.ambient_light_color = Color(0.58, 0.68, 0.82)
+			env.ambient_light_energy = 0.82
+			env.fog_light_color = Color(0.43, 0.57, 0.68)
+			env.fog_density = 0.0027
+			world_sun.light_color = Color(0.72, 0.82, 0.96)
+			world_sun.light_energy = 1.08
 
 func _create_race_environment() -> void:
 	race_environment_root = Node3D.new()
@@ -311,7 +348,7 @@ func _build_renewable_landmarks() -> void:
 		for row_index in range(2):
 			for panel_index in range(5):
 				var panel := _add_box(
-					self,
+					race_environment_root,
 					Vector3(3.2, 0.12, 2.0),
 					Vector3(side * (31.0 + float(row_index) * 4.0), 1.65, base_z - float(panel_index) * 4.2),
 					panel_mat
@@ -320,7 +357,7 @@ func _build_renewable_landmarks() -> void:
 				panel.rotation.z = side * 0.035
 				panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				var grid := _add_box(
-					self,
+					race_environment_root,
 					Vector3(3.23, 0.025, 0.035),
 					panel.position + Vector3(0.0, 0.075, 0.0),
 					panel_grid_mat
@@ -353,7 +390,7 @@ func _build_renewable_landmarks() -> void:
 		race_environment_root.add_child(hub)
 		for blade_index in range(3):
 			var blade := _add_box(
-				self,
+				race_environment_root,
 				Vector3(0.34, 6.8, 0.42),
 				hub_position + Vector3(0.0, 3.5, 0.0),
 				blade_mat
@@ -1331,6 +1368,7 @@ func _select_race_event(event_index: int) -> void:
 	if event_index < 0 or event_index >= RACE_EVENT_NAMES.size():
 		return
 	selected_race_event = event_index
+	_update_world_atmosphere()
 	_rebuild_race_environment()
 	var speed_range: Vector2 = RACE_EVENT_RIVAL_SPEEDS[selected_race_event]
 	for rival_index in range(rival_speeds.size()):
