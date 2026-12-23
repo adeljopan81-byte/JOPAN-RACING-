@@ -1565,6 +1565,114 @@ func _process(delta: float) -> void:
 		var target := car.global_position + Vector3(0, 3.7, 8.8)
 		camera_rig.global_position = camera_rig.global_position.lerp(target, minf(6.0 * delta, 1.0))
 
+func _setup_input() -> void:
+	_add_key_action("steer_left", [KEY_A, KEY_LEFT])
+	_add_key_action("steer_right", [KEY_D, KEY_RIGHT])
+	_add_key_action("accelerate", [KEY_W, KEY_UP])
+	_add_key_action("brake", [KEY_S, KEY_DOWN])
+	_add_key_action("nitro", [KEY_SPACE, KEY_SHIFT])
+	_add_key_action("handbrake", [KEY_CTRL, KEY_X])
+
+func _add_key_action(action_name: String, keys: Array[int]) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	for keycode in keys:
+		var event := InputEventKey.new()
+		event.physical_keycode = keycode
+		InputMap.action_add_event(action_name, event)
+
+func _physics_process(delta: float) -> void:
+	if race_paused:
+		return
+	if not race_started:
+		countdown_remaining = maxf(countdown_remaining - delta, 0.0)
+		if countdown_remaining > 0.0:
+			_update_start_lights()
+			_update_hud()
+			return
+		race_started = true
+		_update_start_lights()
+		status_label.text = "GO!  •  RACE START"
+		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
+	var brake_active := false
+	if race_finished:
+		speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
+	else:
+		var accelerating := Input.is_action_pressed("accelerate") or touch_accel
+		var braking := Input.is_action_pressed("brake") or touch_brake
+		brake_active = braking
+		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
+		if accelerating:
+			var damage_speed_limit := _get_upgraded_max_speed() * (1.0 - car_damage * 0.0035)
+			speed_mps = move_toward(speed_mps, damage_speed_limit, _get_upgraded_acceleration() * delta)
+		else:
+			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
+		if braking:
+			speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
+		if using_nitro:
+			speed_mps = minf(speed_mps + (20.0 + float(engine_upgrade) * 2.0) * delta, _get_upgraded_max_speed() * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
+			nitro = maxf(nitro - 24.0 * delta, 0.0)
+		else:
+			nitro = minf(nitro + 5.0 * delta, _get_upgraded_nitro_capacity())
+
+	_set_brake_lights(brake_active)
+	var handbrake_pressed := Input.is_action_pressed("handbrake") or touch_drift
+	var nitro_requested := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0 and not race_finished
+	drifting = handbrake_pressed and speed_mps > 12.0 and not race_finished
+	if nitro_particles != null:
+		nitro_particles.emitting = nitro_requested
+	if drift_particles != null:
+		drift_particles.emitting = drifting and absf(car.velocity.x) > 1.4
+	var steering_input := Input.get_axis("steer_left", "steer_right")
+	if touch_left:
+		steering_input -= 1.0
+	if touch_right:
+		steering_input += 1.0
+	steering_input = clampf(steering_input, -1.0, 1.0)
+	# Speed-sensitive lateral grip: the car needs more room to change direction at high speed.
+	var damage_handling_factor := _get_upgraded_handling() * (1.0 - car_damage * 0.002)
+	var normal_lateral_speed := (4.5 + speed_mps * 0.095) * damage_handling_factor
+	var drift_lateral_speed := 5.5 + speed_mps * 0.15
+	var lateral_target := steering_input * (drift_lateral_speed if drifting else normal_lateral_speed)
+	var lateral_grip := (3.2 + speed_mps * 0.025) if drifting else (8.0 + speed_mps * 0.07)
+	car.velocity.x = move_toward(car.velocity.x, lateral_target, lateral_grip * delta)
+	if drifting:
+		# Handbrake drift trades a little speed for a wider, looser slide.
+		speed_mps = maxf(speed_mps - 2.2 * delta, 12.0)
+	car.velocity.z = -speed_mps
+	car.move_and_slide()
+	# Rotate complete wheel assemblies with vehicle speed; front wheels also steer.
+	for wheel_index in range(wheel_assemblies.size()):
+		var wheel_mount := wheel_assemblies[wheel_index]
+		wheel_mount.rotate_object_local(Vector3.RIGHT, speed_mps * delta / 0.43)
+		var is_front_wheel := wheel_index % 4 < 2
+		var steer_angle := -steering_input * 0.22 if is_front_wheel else 0.0
+		wheel_mount.rotation.y = lerpf(wheel_mount.rotation.y, steer_angle, 8.0 * delta)
+	var edge_limit := 8.6
+	if absf(car.position.x) > edge_limit:
+		car.position.x = clampf(car.position.x, -edge_limit, edge_limit)
+		car.velocity.x *= -0.22
+		speed_mps = maxf(speed_mps - 8.0 * delta, 0.0)
+	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.32, 0.32)
+	var body_roll := -steering_input * (0.16 if drifting else 0.10)
+	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll, 6.5 * delta)
+	var body_yaw := -steering_input * (0.12 if drifting else 0.055) - slip_angle * (0.65 if drifting else 0.22)
+	car_visual.rotation.y = lerpf(car_visual.rotation.y, body_yaw, 5.5 * delta)
+	_update_rivals(delta)
+	_check_rival_collisions(delta)
+	collision_flash_time = maxf(collision_flash_time - delta, 0.0)
+
+	distance_done = clampf(-car.position.z, 0.0, TRACK_LENGTH)
+	_update_race_progress()
+	if distance_done >= TRACK_LENGTH and not race_finished:
+		race_finished = true
+		_record_race_result()
+		status_label.text = "FINISH  •  POSITION %02d / 08" % _get_player_rank()
+		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
+	_update_camera(delta)
+	_update_hud()
+
+
 func _update_camera(_delta: float) -> void:
 	if camera == null:
 		return
