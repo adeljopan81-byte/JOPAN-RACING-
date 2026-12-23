@@ -17,6 +17,7 @@ const CAR_PAINT_NAMES: Array[String] = ["ICE WHITE", "ELECTRIC BLUE", "RACE RED"
 const CAR_NAMES: Array[String] = ["JOPAN VORTEX", "DESERT GT", "APEX X"]
 const CAR_COSTS: Array[int] = [0, 1500, 3500]
 const RACE_EVENT_NAMES: Array[String] = ["ROOKIE CUP  •  DESERT", "PRO CIRCUIT  •  COAST", "ELITE CHALLENGE  •  MOUNTAIN"]
+const RACE_EVENT_BUTTON_NAMES: Array[String] = ["ROOKIE / DESERT", "PRO / COAST", "ELITE / MOUNTAIN"]
 const RACE_EVENT_REWARD_MULTIPLIERS: Array[float] = [1.0, 1.5, 2.0]
 const RACE_EVENT_RIVAL_SPEEDS: Array[Vector2] = [Vector2(34.0, 58.0), Vector2(42.0, 64.0), Vector2(50.0, 70.0)]
 
@@ -1349,7 +1350,7 @@ func _update_race_event_buttons() -> void:
 	for event_index in range(race_event_buttons.size()):
 		var event_button := race_event_buttons[event_index]
 		var selected := event_index == selected_race_event
-		event_button.text = ("✓ " if selected else "") + RACE_EVENT_NAMES[event_index]
+		event_button.text = ("✓ " if selected else "") + RACE_EVENT_BUTTON_NAMES[event_index]
 		event_button.modulate = Color(0.55, 1.0, 1.0) if selected else Color.WHITE
 
 func _start_race_from_menu() -> void:
