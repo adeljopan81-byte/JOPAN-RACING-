@@ -3,6 +3,9 @@ extends SceneTree
 const GAME_SCRIPT: Script = preload("res://scripts/game.gd")
 
 func _initialize() -> void:
+	call_deferred("_start_environment_checks")
+
+func _start_environment_checks() -> void:
 	var watchdog := create_timer(30.0)
 	watchdog.timeout.connect(_on_watchdog_timeout)
 	_run_environment_checks()
