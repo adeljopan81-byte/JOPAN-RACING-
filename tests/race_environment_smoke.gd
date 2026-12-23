@@ -3,6 +3,8 @@ extends SceneTree
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 
 func _initialize() -> void:
+	var watchdog := create_timer(30.0)
+	watchdog.timeout.connect(_on_watchdog_timeout)
 	_run_environment_checks()
 
 func _run_environment_checks() -> void:
@@ -74,4 +76,8 @@ func _run_environment_checks() -> void:
 
 func _fail(message: String) -> void:
 	push_error("RACE_ENVIRONMENT_SMOKE_TEST: FAIL — " + message)
+	quit(1)
+
+func _on_watchdog_timeout() -> void:
+	push_error("RACE_ENVIRONMENT_SMOKE_TEST: TIMEOUT — test did not finish within 30 seconds.")
 	quit(1)
