@@ -126,6 +126,17 @@ func _build_track() -> void:
 		for lane_x in [-3.7, 3.7]:
 			_add_box(self, Vector3(0.16, 0.025, 6.0), Vector3(lane_x, 0.0, z), mat_line)
 		_add_box(self, Vector3(0.5, 0.035, 0.8), Vector3(0, 0.01, z - 5.0), _make_material(Color(0.95, 0.66, 0.18)))
+
+	# Alternating racing kerbs add clear edge definition and a more authentic circuit feel.
+	var kerb_red := _make_material(Color(0.82, 0.12, 0.075), 0.08, 0.72)
+	var kerb_light := _make_material(Color(0.88, 0.86, 0.78), 0.02, 0.78)
+	for kerb_index in range(68):
+		var kerb_z := -float(kerb_index) * 10.0 - 2.0
+		var kerb_material := kerb_red if kerb_index % 2 == 0 else kerb_light
+		for side in [-1.0, 1.0]:
+			var kerb := _add_box(self, Vector3(1.0, 0.055, 4.6), Vector3(side * 9.85, 0.015, kerb_z), kerb_material)
+			kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 	_build_desert_city()
 	_build_trackside_details()
 
