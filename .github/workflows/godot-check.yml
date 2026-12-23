@@ -25,3 +25,6 @@ jobs:
 
       - name: Launch main scene briefly
         run: godot --headless --path . --quit-after 3
+
+      - name: Test all race environment switches
+        run: godot --headless --path . --script res://tests/race_environment_smoke.gd
