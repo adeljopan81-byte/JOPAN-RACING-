@@ -61,6 +61,9 @@ var races_completed: int = 0
 var best_rank: int = 8
 var best_distance: float = 0.0
 var career_label: Label
+var engine_audio_player: AudioStreamPlayer
+var engine_audio_playback: AudioStreamGeneratorPlayback
+var engine_audio_phase: float = 0.0
 
 var mat_asphalt := StandardMaterial3D.new()
 var mat_line := StandardMaterial3D.new()
@@ -86,6 +89,7 @@ func _ready() -> void:
 	race_paused = true
 	_update_start_lights()
 	_setup_input()
+	_setup_engine_audio()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _setup_materials() -> void:
@@ -1092,6 +1096,38 @@ func _make_label(text_value: String, font_size: int, color: Color) -> Label:
 	label.add_theme_constant_override("shadow_offset_x", 2)
 	label.add_theme_constant_override("shadow_offset_y", 2)
 	return label
+
+func _setup_engine_audio() -> void:
+	# Procedural engine loop: no downloaded assets, APIs, or external dependencies.
+	var engine_stream := AudioStreamGenerator.new()
+	engine_stream.mix_rate = 22050.0
+	engine_stream.buffer_length = 0.12
+	engine_audio_player = AudioStreamPlayer.new()
+	engine_audio_player.name = "ProceduralEngineAudio"
+	engine_audio_player.stream = engine_stream
+	engine_audio_player.volume_db = -10.0
+	add_child(engine_audio_player)
+	engine_audio_player.play()
+	engine_audio_playback = engine_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+
+func _process(_delta: float) -> void:
+	if engine_audio_playback == null:
+		return
+	var frames_available := engine_audio_playback.get_frames_available()
+	var sample_rate := 22050.0
+	var accelerating := Input.is_action_pressed("accelerate") or touch_accel
+	var nitro_active := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0
+	var audio_enabled := race_started and not race_paused
+	var base_frequency := 42.0 + speed_mps * 1.65 + (18.0 if nitro_active else 0.0)
+	var amplitude := (0.055 + (0.035 if accelerating else 0.0)) if audio_enabled else 0.0
+	for frame_index in range(frames_available):
+		var fundamental := sin(engine_audio_phase)
+		var harmonic := sin(engine_audio_phase * 2.01) * 0.24
+		var sample := (fundamental + harmonic) * amplitude
+		engine_audio_playback.push_frame(Vector2(sample, sample))
+		engine_audio_phase = fposmod(engine_audio_phase + TAU * base_frequency / sample_rate, TAU)
+
 
 func _setup_input() -> void:
 	_add_key_action("steer_left", [KEY_A, KEY_LEFT])
