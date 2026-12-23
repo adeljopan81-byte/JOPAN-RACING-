@@ -52,6 +52,11 @@ var race_paused: bool = false
 var pause_button: Button
 var pause_overlay: Control
 var main_menu_overlay: Control
+var coins: int = 0
+var races_completed: int = 0
+var best_rank: int = 8
+var best_distance: float = 0.0
+var career_label: Label
 
 var mat_asphalt := StandardMaterial3D.new()
 var mat_line := StandardMaterial3D.new()
@@ -62,6 +67,7 @@ var mat_wheel := StandardMaterial3D.new()
 
 func _ready() -> void:
 	rng.seed = 20261222
+	_load_career_save()
 	_setup_materials()
 	_setup_world()
 	_build_track()
@@ -845,6 +851,10 @@ func _build_main_menu() -> void:
 	garage.modulate = Color(0.58, 0.68, 0.76, 0.8)
 	content.add_child(garage)
 
+	career_label = _make_label("", 14, Color(0.72, 0.88, 1.0))
+	career_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(career_label)
+	_update_career_label()
 	var footer := _make_label("DESERT CIRCUIT  •  8 DRIVERS", 13, Color(0.48, 0.68, 0.82))
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(footer)
@@ -1035,6 +1045,7 @@ func _physics_process(delta: float) -> void:
 	_update_race_progress()
 	if distance_done >= TRACK_LENGTH and not race_finished:
 		race_finished = true
+		_record_race_result()
 		status_label.text = "FINISH  •  POSITION %02d / 08" % _get_player_rank()
 		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
 	_update_camera(delta)
@@ -1094,6 +1105,43 @@ func _get_player_rank() -> int:
 		if rival_distance > distance_done:
 			rank += 1
 	return rank
+
+
+func _load_career_save() -> void:
+	var save := ConfigFile.new()
+	var error := save.load("user://jopan_racing_save.cfg")
+	if error == OK:
+		coins = int(save.get_value("career", "coins", 0))
+		races_completed = int(save.get_value("career", "races_completed", 0))
+		best_rank = int(save.get_value("career", "best_rank", 8))
+		best_distance = float(save.get_value("career", "best_distance", 0.0))
+
+func _save_career() -> void:
+	var save := ConfigFile.new()
+	save.set_value("career", "coins", coins)
+	save.set_value("career", "races_completed", races_completed)
+	save.set_value("career", "best_rank", best_rank)
+	save.set_value("career", "best_distance", best_distance)
+	var error := save.save("user://jopan_racing_save.cfg")
+	if error != OK:
+		push_warning("Could not save career progress: %s" % error_string(error))
+
+func _record_race_result() -> void:
+	var final_rank := _get_player_rank()
+	var reward := maxi(50, 250 - (final_rank - 1) * 25)
+	coins += reward
+	races_completed += 1
+	best_rank = mini(best_rank, final_rank)
+	best_distance = maxf(best_distance, distance_done)
+	_save_career()
+	_update_career_label()
+	status_label.text = "FINISH  •  +%d COINS" % reward
+
+func _update_career_label() -> void:
+	if career_label == null:
+		return
+	career_label.text = "CREDITS  %d   •   RACES  %d   •   BEST  #%02d" % [coins, races_completed, best_rank]
+
 
 func _restart_race() -> void:
 	race_finished = false
