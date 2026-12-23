@@ -67,6 +67,7 @@ var engine_audio_phase: float = 0.0
 var skid_audio_phase: float = 0.0
 var impact_audio_timer: float = 0.0
 var car_damage: float = 0.0
+var damage_marks: Array[MeshInstance3D] = []
 
 var mat_asphalt := StandardMaterial3D.new()
 var mat_line := StandardMaterial3D.new()
@@ -347,6 +348,7 @@ func _build_player() -> void:
 	_add_car_model(car_visual, Color(0.0, 0.72, 0.95), true)
 	_apply_car_paint()
 	_build_vehicle_effects()
+	_build_damage_visuals()
 	_build_impact_effect()
 
 	camera_rig = Node3D.new()
@@ -548,6 +550,40 @@ func _build_vehicle_effects() -> void:
 	smoke_sphere.height = 0.4
 	drift_particles.draw_pass_1 = smoke_sphere
 	car_visual.add_child(drift_particles)
+
+func _build_damage_visuals() -> void:
+	# Lightweight surface scars are hidden until the player car takes collision damage.
+	var scar_material := _make_material(Color(0.018, 0.028, 0.038), 0.22, 0.62)
+	var bright_scar_material := _make_material(Color(0.22, 0.31, 0.36), 0.58, 0.32)
+	var scar_specs: Array[Dictionary] = [
+		{"size": Vector3(0.035, 0.018, 0.42), "position": Vector3(-0.48, 1.018, -1.48), "rotation": 0.24},
+		{"size": Vector3(0.028, 0.016, 0.31), "position": Vector3(-0.20, 1.02, -1.66), "rotation": -0.36},
+		{"size": Vector3(0.032, 0.018, 0.38), "position": Vector3(0.43, 1.018, -1.40), "rotation": -0.28},
+		{"size": Vector3(0.025, 0.016, 0.30), "position": Vector3(0.72, 0.82, -0.28), "rotation": 0.18},
+		{"size": Vector3(0.025, 0.016, 0.34), "position": Vector3(-0.72, 0.82, 0.35), "rotation": -0.20},
+		{"size": Vector3(0.035, 0.018, 0.44), "position": Vector3(0.35, 0.82, 1.72), "rotation": 0.32}
+	]
+	for index in range(scar_specs.size()):
+		var spec: Dictionary = scar_specs[index]
+		var scar := _add_box(car_visual, spec["size"], spec["position"], scar_material if index % 2 == 0 else bright_scar_material)
+		scar.rotation.y = float(spec["rotation"])
+		scar.name = "CollisionScar_%02d" % index
+		scar.visible = false
+		scar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		damage_marks.append(scar)
+
+
+func _update_damage_visuals() -> void:
+	var visible_marks := 0
+	if car_damage >= 18.0:
+		visible_marks = 2
+	if car_damage >= 36.0:
+		visible_marks = 4
+	if car_damage >= 54.0:
+		visible_marks = 6
+	for index in range(damage_marks.size()):
+		damage_marks[index].visible = index < visible_marks
+
 
 func _build_impact_effect() -> void:
 	var spark_material := ParticleProcessMaterial.new()
@@ -1353,6 +1389,7 @@ func _update_career_label() -> void:
 func _restart_race() -> void:
 	race_finished = false
 	car_damage = 0.0
+	_update_damage_visuals()
 	race_paused = false
 	if pause_button != null:
 		pause_button.text = "PAUSE"
@@ -1433,6 +1470,7 @@ func _check_rival_collisions(delta: float) -> void:
 		if absf(relative.x) < 2.05 and absf(relative.z) < 3.1:
 			speed_mps *= 0.52
 			car_damage = minf(car_damage + 18.0, 100.0)
+			_update_damage_visuals()
 			car.velocity.x += -signf(relative.x) * 5.5
 			car.position.x = clampf(car.position.x - signf(relative.x) * 0.65, -8.6, 8.6)
 			collision_cooldown = 1.15
