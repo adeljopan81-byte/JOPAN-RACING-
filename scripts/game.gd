@@ -1317,8 +1317,8 @@ func _select_car_paint(paint_index: int) -> void:
 	_update_garage_balance()
 
 func _apply_car_paint() -> void:
-	if car_visual != null:
-		car_visual.modulate = CAR_PAINTS[clampi(selected_paint, 0, CAR_PAINTS.size() - 1)]
+	if car_visual != null and mat_car != null:
+		mat_car.albedo_color = CAR_PAINTS[clampi(selected_paint, 0, CAR_PAINTS.size() - 1)]
 
 func _update_garage_balance() -> void:
 	if garage_overlay == null:
