@@ -755,6 +755,7 @@ func _update_hud() -> void:
 	if not race_started:
 		status_label.text = "GET READY  •  %d" % int(ceil(countdown_remaining))
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25))
+		return
 	speed_label.text = str(int(round(speed_mps * 3.6))).pad_zeros(3)
 	distance_label.text = "DISTANCE  %03d / 560 M" % int(distance_done)
 	checkpoint_label.text = "CHECKPOINT  %d / 3" % checkpoint_index
