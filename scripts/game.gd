@@ -325,10 +325,10 @@ func _build_player() -> void:
 	_build_impact_effect()
 
 	camera_rig = Node3D.new()
-	camera_rig.position = Vector3(0, 5.4, 10.5)
+	camera_rig.position = Vector3(0, 3.7, 8.8)
 	add_child(camera_rig)
 	camera = Camera3D.new()
-	camera.position = Vector3(0, 1.2, 5.0)
+	camera.position = Vector3(0, 0.85, 4.0)
 	camera.rotation_degrees.x = -13.0
 	camera.fov = 76.0
 	camera.current = true
@@ -839,13 +839,13 @@ func _process(delta: float) -> void:
 		return
 	# Keep the follow camera smooth without moving physics objects here.
 	if camera_rig != null:
-		var target := car.global_position + Vector3(0, 5.4, 10.5)
+		var target := car.global_position + Vector3(0, 3.7, 8.8)
 		camera_rig.global_position = camera_rig.global_position.lerp(target, minf(6.0 * delta, 1.0))
 
 func _update_camera(_delta: float) -> void:
 	if camera == null:
 		return
-	var target_point := car.global_position + Vector3(0, 1.0, -12.0)
+	var target_point := car.global_position + Vector3(0, 0.9, -16.0)
 	camera.look_at(target_point, Vector3.UP)
 	var speed_ratio := clampf(speed_mps / (MAX_SPEED + 12.0), 0.0, 1.0)
 	var target_fov := 76.0 + speed_ratio * 5.0
