@@ -14,6 +14,8 @@ const RIVAL_MIN_SPEED: float = 34.0
 const RIVAL_MAX_SPEED: float = 58.0
 const CAR_PAINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.0, 0.72, 0.95), Color(0.95, 0.12, 0.08), Color(0.62, 0.18, 1.0)]
 const CAR_PAINT_NAMES: Array[String] = ["ICE WHITE", "ELECTRIC BLUE", "RACE RED", "VIOLET PULSE"]
+const CAR_NAMES: Array[String] = ["JOPAN VORTEX", "DESERT GT", "APEX X"]
+const CAR_COSTS: Array[int] = [0, 1500, 3500]
 
 var car: CharacterBody3D
 var car_visual: Node3D
@@ -58,6 +60,9 @@ var pause_overlay: Control
 var main_menu_overlay: Control
 var garage_overlay: Control
 var selected_paint: int = 1
+var selected_car: int = 0
+var unlocked_cars: Array[int] = [0]
+var car_style_details: Node3D
 var engine_upgrade: int = 0
 var handling_upgrade: int = 0
 var nitro_upgrade: int = 0
@@ -355,6 +360,7 @@ func _build_player() -> void:
 	_build_vehicle_effects()
 	_build_damage_visuals()
 	_build_impact_effect()
+	_apply_selected_car_model()
 
 	camera_rig = Node3D.new()
 	camera_rig.position = Vector3(0, 3.7, 8.8)
@@ -934,7 +940,7 @@ func _build_garage() -> void:
 	garage_overlay.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(460.0, 470.0)
+	panel.custom_minimum_size = Vector2(460.0, 620.0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.008, 0.035, 0.095, 0.99)
 	style.border_color = Color(0.0, 0.78, 1.0, 1.0)
@@ -947,19 +953,36 @@ func _build_garage() -> void:
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0.0, 560.0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 14)
-	panel.add_child(content)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	scroll.add_child(content)
 	var title := _make_label("JOPAN  /  GARAGE", 27, Color(0.92, 0.98, 1.0))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(title)
-	var subtitle := _make_label("CHOOSE YOUR SIGNATURE PAINT", 13, Color(0.0, 0.78, 1.0))
+	var subtitle := _make_label("SELECT YOUR RIDE  •  BUILD YOUR LEGACY", 13, Color(0.0, 0.78, 1.0))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(subtitle)
 	var balance := _make_label("", 15, Color(0.68, 0.86, 1.0))
 	balance.name = "GarageBalance"
 	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(balance)
+	var car_title := _make_label("VEHICLE COLLECTION", 16, Color(0.0, 0.82, 1.0))
+	car_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(car_title)
+	for car_index in range(CAR_NAMES.size()):
+		var car_button := _make_pause_button("", Color(0.0, 0.72, 1.0), Color(0.012, 0.065, 0.12))
+		car_button.name = "CarOption_%d" % car_index
+		car_button.custom_minimum_size.y = 62.0
+		content.add_child(car_button)
+		car_button.pressed.connect(_buy_or_select_car.bind(car_index))
+	var paint_title := _make_label("SIGNATURE PAINT", 16, Color(0.0, 0.82, 1.0))
+	paint_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(paint_title)
 	for paint_index in range(CAR_PAINTS.size()):
 		var paint_button := _make_pause_button(CAR_PAINT_NAMES[paint_index], CAR_PAINTS[paint_index], Color(0.012, 0.065, 0.12))
 		paint_button.name = "PaintOption_%d" % paint_index
@@ -1023,20 +1046,105 @@ func _buy_car_upgrade(upgrade_type: String) -> void:
 	_update_career_label()
 
 
+func _get_car_speed_multiplier() -> float:
+	match selected_car:
+		1:
+			return 0.94
+		2:
+			return 1.12
+		_:
+			return 1.0
+
+
+func _get_car_acceleration_multiplier() -> float:
+	match selected_car:
+		1:
+			return 1.18
+		2:
+			return 1.04
+		_:
+			return 1.0
+
+
+func _get_car_handling_multiplier() -> float:
+	match selected_car:
+		1:
+			return 0.94
+		2:
+			return 1.12
+		_:
+			return 1.0
+
+
+func _get_car_nitro_multiplier() -> float:
+	match selected_car:
+		1:
+			return 1.08
+		2:
+			return 0.92
+		_:
+			return 1.0
+
+
 func _get_upgraded_max_speed() -> float:
-	return MAX_SPEED * (1.0 + float(engine_upgrade) * 0.07)
+	return MAX_SPEED * _get_car_speed_multiplier() * (1.0 + float(engine_upgrade) * 0.07)
 
 
 func _get_upgraded_acceleration() -> float:
-	return ACCELERATION * (1.0 + float(engine_upgrade) * 0.12)
+	return ACCELERATION * _get_car_acceleration_multiplier() * (1.0 + float(engine_upgrade) * 0.12)
 
 
 func _get_upgraded_handling() -> float:
-	return 1.0 + float(handling_upgrade) * 0.14
+	return _get_car_handling_multiplier() * (1.0 + float(handling_upgrade) * 0.14)
 
 
 func _get_upgraded_nitro_capacity() -> float:
-	return 100.0 + float(nitro_upgrade) * 20.0
+	return 100.0 * _get_car_nitro_multiplier() + float(nitro_upgrade) * 20.0
+
+
+func _buy_or_select_car(car_index: int) -> void:
+	if car_index < 0 or car_index >= CAR_NAMES.size():
+		return
+	if not unlocked_cars.has(car_index):
+		var cost: int = CAR_COSTS[car_index]
+		if coins < cost:
+			return
+		coins -= cost
+		unlocked_cars.append(car_index)
+	selected_car = car_index
+	_apply_selected_car_model()
+	_save_career()
+	_update_garage_balance()
+	_update_career_label()
+
+
+func _apply_selected_car_model() -> void:
+	if car_visual == null:
+		return
+	if car_style_details != null and is_instance_valid(car_style_details):
+		car_style_details.queue_free()
+	car_style_details = Node3D.new()
+	car_style_details.name = "SelectedCarStyle"
+	car_visual.add_child(car_style_details)
+	var carbon := _make_material(Color(0.018, 0.028, 0.04), 0.68, 0.24)
+	var accent := _make_material(Color(0.0, 0.72, 0.95), 0.48, 0.2)
+	match selected_car:
+		1:
+			car_visual.scale = Vector3(1.04, 1.06, 1.0)
+			_add_box(car_style_details, Vector3(0.72, 0.20, 0.58), Vector3(0.0, 1.64, 0.08), carbon)
+			for side in [-1.0, 1.0]:
+				_add_box(car_style_details, Vector3(0.16, 0.18, 2.42), Vector3(side * 1.06, 0.76, 0.18), carbon)
+				_add_box(car_style_details, Vector3(0.10, 0.08, 0.54), Vector3(side * 1.12, 0.72, 0.82), accent)
+		2:
+			car_visual.scale = Vector3(1.03, 0.95, 1.12)
+			_add_box(car_style_details, Vector3(2.18, 0.12, 0.34), Vector3(0.0, 1.63, 1.94), carbon)
+			for side in [-1.0, 1.0]:
+				_add_box(car_style_details, Vector3(0.13, 0.42, 0.14), Vector3(side * 0.72, 1.39, 1.86), carbon)
+				var blade := _add_box(car_style_details, Vector3(0.46, 0.07, 0.25), Vector3(side * 0.80, 0.54, -1.98), accent)
+				blade.rotation.y = side * -0.18
+		_:
+			car_visual.scale = Vector3.ONE
+	_apply_car_paint()
 
 
 func _select_car_paint(paint_index: int) -> void:
@@ -1056,7 +1164,19 @@ func _update_garage_balance() -> void:
 		return
 	var balance := garage_overlay.find_child("GarageBalance", true, false) as Label
 	if balance != null:
-		balance.text = "CREDITS  %d    •    SELECTED  %s" % [coins, CAR_PAINT_NAMES[selected_paint]]
+		balance.text = "CREDITS  %d    •    %s  •  %s" % [coins, CAR_NAMES[selected_car], CAR_PAINT_NAMES[selected_paint]]
+	for car_index in range(CAR_NAMES.size()):
+		var car_button := garage_overlay.find_child("CarOption_%d" % car_index, true, false) as Button
+		if car_button == null:
+			continue
+		if unlocked_cars.has(car_index):
+			car_button.text = ("%s  •  SELECTED" if selected_car == car_index else "%s  •  SELECT") % CAR_NAMES[car_index]
+			car_button.disabled = selected_car == car_index
+			car_button.modulate = Color(1.0, 1.0, 1.0, 1.0) if selected_car == car_index else Color(0.78, 0.9, 1.0, 1.0)
+		else:
+			car_button.text = "%s  •  LOCKED  •  %d CREDITS" % [CAR_NAMES[car_index], CAR_COSTS[car_index]]
+			car_button.disabled = coins < CAR_COSTS[car_index]
+			car_button.modulate = Color(0.62, 0.68, 0.76, 0.92)
 	for paint_index in range(CAR_PAINTS.size()):
 		var paint_button := garage_overlay.find_child("PaintOption_%d" % paint_index, true, false) as Button
 		if paint_button != null:
@@ -1429,6 +1549,17 @@ func _load_career_save() -> void:
 		handling_upgrade = clampi(int(save.get_value("career", "handling_upgrade", 0)), 0, UPGRADE_MAX_LEVEL)
 		nitro_upgrade = clampi(int(save.get_value("career", "nitro_upgrade", 0)), 0, UPGRADE_MAX_LEVEL)
 		selected_paint = clampi(int(save.get_value("career", "selected_paint", 1)), 0, CAR_PAINTS.size() - 1)
+		selected_car = clampi(int(save.get_value("career", "selected_car", 0)), 0, CAR_NAMES.size() - 1)
+		var saved_unlocked: Array = save.get_value("career", "unlocked_cars", [0])
+		unlocked_cars.clear()
+		for saved_car_id in saved_unlocked:
+			var safe_car_id := int(saved_car_id)
+			if safe_car_id >= 0 and safe_car_id < CAR_NAMES.size() and not unlocked_cars.has(safe_car_id):
+				unlocked_cars.append(safe_car_id)
+		if not unlocked_cars.has(0):
+			unlocked_cars.push_front(0)
+		if not unlocked_cars.has(selected_car):
+			selected_car = 0
 		races_completed = int(save.get_value("career", "races_completed", 0))
 		best_rank = int(save.get_value("career", "best_rank", 8))
 		best_distance = float(save.get_value("career", "best_distance", 0.0))
@@ -1440,6 +1571,8 @@ func _save_career() -> void:
 	save.set_value("career", "handling_upgrade", handling_upgrade)
 	save.set_value("career", "nitro_upgrade", nitro_upgrade)
 	save.set_value("career", "selected_paint", selected_paint)
+	save.set_value("career", "selected_car", selected_car)
+	save.set_value("career", "unlocked_cars", unlocked_cars)
 	save.set_value("career", "races_completed", races_completed)
 	save.set_value("career", "best_rank", best_rank)
 	save.set_value("career", "best_distance", best_distance)
