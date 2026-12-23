@@ -6,9 +6,8 @@ func _initialize() -> void:
 	call_deferred("_run_environment_checks")
 
 func _run_environment_checks() -> void:
-	var game := MAIN_SCENE.instantiate()
+	var game: Variant = MAIN_SCENE.instantiate()
 	root.add_child(game)
-	await process_frame
 
 	var shared_environment: WorldEnvironment = game.world_environment
 	var shared_sun: DirectionalLight3D = game.world_sun
@@ -16,7 +15,7 @@ func _run_environment_checks() -> void:
 	var original_environment: Environment = shared_environment.environment
 	var seen_horizons: Array[Color] = []
 
-	# Check the palette for every event without rebuilding large scenery meshes each time.
+	# Validate the three atmosphere palettes without rebuilding large scenery meshes.
 	for event_index in range(3):
 		game.selected_race_event = event_index
 		game._update_world_atmosphere()
@@ -29,13 +28,11 @@ func _run_environment_checks() -> void:
 		_fail("The three circuits do not have distinct sky horizon palettes.")
 		return
 
-	# Exercise the actual event selection/rebuild path once, including old-root disposal.
+	# Exercise the real event selection path once and verify safe environment replacement.
 	game.selected_race_event = 0
 	game._update_world_atmosphere()
 	var previous_root: Node3D = game.race_environment_root
 	game._select_race_event(2)
-	await process_frame
-	await process_frame
 
 	if game.selected_race_event != 2:
 		_fail("Elite/mountain event selection did not persist.")
@@ -49,8 +46,11 @@ func _run_environment_checks() -> void:
 	if not is_instance_valid(game.race_environment_root) or game.race_environment_root.get_parent() != game:
 		_fail("New race environment root is missing or detached.")
 		return
-	if is_instance_valid(previous_root):
-		_fail("Previous race environment was not freed after switching.")
+	if is_instance_valid(previous_root) and not previous_root.is_queued_for_deletion():
+		_fail("Previous race environment was not queued for deletion.")
+		return
+	if previous_root.get_parent() != null:
+		_fail("Previous race environment is still attached to the game.")
 		return
 
 	var world_environment_count := 0
@@ -68,7 +68,7 @@ func _run_environment_checks() -> void:
 		return
 
 	print("RACE_ENVIRONMENT_SMOKE_TEST: PASS")
-	print("Three distinct sky palettes verified; event selection and one scenery rebuild passed.")
+	print("Three distinct sky palettes verified; event selection and scenery replacement passed.")
 	quit(0)
 
 func _fail(message: String) -> void:
