@@ -28,6 +28,6 @@ jobs:
 
       - name: Test all race environment switches
         run: |
-          output=$(timeout 120s godot --headless --path . --script res://tests/race_environment_smoke.gd 2>&1)
+          output=$(timeout 45s godot --headless --path . --script res://tests/race_environment_smoke.gd 2>&1)
           echo "$output"
           echo "$output" | grep -q "RACE_ENVIRONMENT_SMOKE_TEST: PASS"
