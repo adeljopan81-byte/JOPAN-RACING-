@@ -77,6 +77,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Publish JOPAN RACING web build"
           git push --force origin vercel-dist
+          mkdir -p build/web
+          cp -a /tmp/jopan-vercel-site/. build/web/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
