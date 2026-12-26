@@ -1518,6 +1518,10 @@ func _make_label(text_value: String, font_size: int, color: Color) -> Label:
 	return label
 
 func _setup_engine_audio() -> void:
+	# Godot Web's default single-threaded audio path does not support procedural AudioStreamGenerator playback.
+	# Keep the game playable in browsers; native Android builds retain the full procedural engine/skid/impact audio.
+	if OS.has_feature("web"):
+		return
 	# Procedural engine loop: no downloaded assets, APIs, or external dependencies.
 	var engine_stream := AudioStreamGenerator.new()
 	engine_stream.mix_rate = 22050.0
