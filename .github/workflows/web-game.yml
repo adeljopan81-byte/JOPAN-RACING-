@@ -70,6 +70,7 @@ jobs:
           cp -a build/web/. /tmp/jopan-vercel-site/
           git checkout --orphan vercel-dist
           git rm -rf . >/dev/null 2>&1 || true
+          git clean -fdx
           cp -a /tmp/jopan-vercel-site/. .
           git add -f .
           git config user.name "github-actions[bot]"
