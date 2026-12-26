@@ -1,0 +1,75 @@
+name: Build and deploy JOPAN RACING Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "assets/**"
+      - "export_presets.cfg"
+      - ".github/workflows/web-game.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: jopan-racing-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.6.1 and Web export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.6.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Import and parse project
+        shell: bash
+        run: |
+          output=$(godot --headless --editor --path . --quit 2>&1)
+          echo "$output"
+          if echo "$output" | grep -E "SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script"; then
+            exit 1
+          fi
+
+      - name: Export Web game
+        run: |
+          mkdir -p build/web
+          godot --verbose --headless --path . --export-release "Web" build/web/index.html
+
+      - name: Verify Web export
+        shell: bash
+        run: |
+          test -s build/web/index.html
+          find build/web -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+          test -n "$(find build/web -maxdepth 1 -type f -name '*.wasm' -print -quit)"
+          test -n "$(find build/web -maxdepth 1 -type f -name '*.pck' -print -quit)"
+          touch build/web/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
