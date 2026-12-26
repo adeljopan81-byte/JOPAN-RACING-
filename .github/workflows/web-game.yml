@@ -13,7 +13,7 @@ on:
       - ".github/workflows/web-game.yml"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -61,6 +61,21 @@ jobs:
           test -n "$(find build/web -maxdepth 1 -type f -name '*.wasm' -print -quit)"
           test -n "$(find build/web -maxdepth 1 -type f -name '*.pck' -print -quit)"
           touch build/web/.nojekyll
+
+      - name: Publish static game files for Vercel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/jopan-vercel-site
+          cp -a build/web/. /tmp/jopan-vercel-site/
+          git checkout --orphan vercel-dist
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -a /tmp/jopan-vercel-site/. .
+          git add -f .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish JOPAN RACING web build"
+          git push --force origin vercel-dist
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
