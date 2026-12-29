@@ -30,6 +30,7 @@ func _process(_delta: float) -> void:
 	var garage_open := game.get("garage_overlay") != null and game.garage_overlay.visible
 	if original_menu_open:
 		manual_hide = false
+		game.main_menu_overlay.visible = false
 	if garage_open:
 		menu_root.visible = false
 	elif original_menu_open:
@@ -159,7 +160,7 @@ func _recolor_vehicle(node: Node, player_car: bool, override_color: Color = Colo
 			var source := mesh_instance.material_override as StandardMaterial3D
 			if source != null:
 				var c := source.albedo_color
-				if maxf(c.r, maxf(c.g, c.b)) > 0.45 and (c.b > c.r * 1.15 or (not player_car and c.g > c.r * 0.85)):
+				if maxf(c.r, maxf(c.g, c.b)) > 0.45 and (c.b > c.r * 1.15 or (not player_car and (c.r > 0.45 or c.g > 0.45 or c.b > 0.45))):
 					var replacement := source.duplicate() as StandardMaterial3D
 					replacement.albedo_color = Color(0.92, 0.025, 0.045) if player_car else override_color
 					replacement.metallic = 0.82
