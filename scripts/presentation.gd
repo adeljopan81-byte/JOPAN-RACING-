@@ -26,8 +26,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if game == null or menu_root == null:
 		return
-	var original_menu_open := game.get("main_menu_overlay") != null and game.main_menu_overlay.visible
-	var garage_open := game.get("garage_overlay") != null and game.garage_overlay.visible
+	var original_menu_open: bool = game.get("main_menu_overlay") != null and game.main_menu_overlay.visible
+	var garage_open: bool = game.get("garage_overlay") != null and game.garage_overlay.visible
 	if original_menu_open:
 		manual_hide = false
 		game.main_menu_overlay.visible = false
