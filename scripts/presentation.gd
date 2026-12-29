@@ -1,0 +1,352 @@
+extends Node
+## JOPAN RACING presentation layer: cinematic night-city menu and visual treatment.
+## Keeps the original Godot driving, race, garage and save systems intact.
+
+var game: Node
+var menu_layer: CanvasLayer
+var menu_root: Control
+var info_panel: PanelContainer
+var info_text: Label
+var manual_hide := false
+var original_rig_position := Vector3(0.0, 3.7, 8.8)
+var original_camera_position := Vector3(0.0, 0.85, 4.0)
+var menu_camera_applied := false
+
+func _ready() -> void:
+	game = get_parent()
+	if game == null:
+		return
+	_apply_night_race_look()
+	_build_city_landmarks()
+	_apply_signature_car_finish()
+	_build_menu()
+	if game.get("main_menu_overlay") != null:
+		game.main_menu_overlay.visible = false
+
+func _process(_delta: float) -> void:
+	if game == null or menu_root == null:
+		return
+	var original_menu_open := game.get("main_menu_overlay") != null and game.main_menu_overlay.visible
+	var garage_open := game.get("garage_overlay") != null and game.garage_overlay.visible
+	if original_menu_open:
+		manual_hide = false
+	if garage_open:
+		menu_root.visible = false
+	elif original_menu_open:
+		menu_root.visible = true
+	elif not bool(game.get("race_started")) and not manual_hide and not bool(game.get("race_finished")):
+		menu_root.visible = true
+	else:
+		menu_root.visible = false
+	if menu_root.visible and not menu_camera_applied:
+		_set_menu_camera(true)
+	elif not menu_root.visible and menu_camera_applied:
+		_set_menu_camera(false)
+
+func _apply_night_race_look() -> void:
+	if game.get("mat_asphalt") != null:
+		game.mat_asphalt.roughness = 0.2
+		game.mat_asphalt.metallic = 0.42
+		game.mat_asphalt.albedo_color = Color(0.035, 0.045, 0.075)
+	if game.get("mat_barrier") != null:
+		game.mat_barrier.albedo_color = Color(0.07, 0.10, 0.18)
+		game.mat_barrier.metallic = 0.62
+	if game.get("world_sky_material") != null:
+		game.world_sky_material.sky_top_color = Color(0.055, 0.075, 0.19)
+		game.world_sky_material.sky_horizon_color = Color(0.94, 0.34, 0.22)
+		game.world_sky_material.ground_bottom_color = Color(0.018, 0.026, 0.055)
+		game.world_sky_material.ground_horizon_color = Color(0.22, 0.12, 0.18)
+	if game.get("world_environment") != null and game.world_environment.environment != null:
+		var env: Environment = game.world_environment.environment
+		env.ambient_light_color = Color(0.32, 0.36, 0.58)
+		env.ambient_light_energy = 0.72
+		env.fog_enabled = true
+		env.fog_light_color = Color(0.34, 0.20, 0.30)
+		env.fog_density = 0.0024
+	if game.get("world_sun") != null:
+		game.world_sun.light_color = Color(0.50, 0.56, 0.92)
+		game.world_sun.light_energy = 0.48
+		game.world_sun.rotation_degrees = Vector3(-22.0, -18.0, 0.0)
+
+func _build_city_landmarks() -> void:
+	var root: Node3D = game.get("race_environment_root")
+	if root == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 72819
+	var building_mats: Array[StandardMaterial3D] = []
+	for c in [Color(0.035, 0.055, 0.12), Color(0.075, 0.085, 0.16), Color(0.11, 0.075, 0.14)]:
+		building_mats.append(_material(c, 0.55, 0.3))
+	var window_mat := _material(Color(0.12, 0.52, 0.82), 0.2, 0.25)
+	window_mat.emission_enabled = true
+	window_mat.emission = Color(0.06, 0.42, 1.0)
+	window_mat.emission_energy_multiplier = 1.25
+	var warm_window := _material(Color(1.0, 0.42, 0.14), 0.1, 0.3)
+	warm_window.emission_enabled = true
+	warm_window.emission = Color(1.0, 0.22, 0.06)
+	warm_window.emission_energy_multiplier = 1.0
+	for i in range(30):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var z := -float(i) * 19.0 - 24.0
+		var width := rng.randf_range(7.0, 13.0)
+		var height := rng.randf_range(18.0, 58.0)
+		var depth := rng.randf_range(8.0, 15.0)
+		var x := side * rng.randf_range(27.0, 52.0)
+		_add_box(root, Vector3(width, height, depth), Vector3(x, height * 0.5 - 0.3, z), building_mats[i % building_mats.size()])
+		for floor_index in range(int(height / 4.5)):
+			var wy := 2.0 + float(floor_index) * 4.5
+			for face_side in [-1.0, 1.0]:
+				_add_box(root, Vector3(0.12, 1.25, 1.8), Vector3(x + face_side * (width * 0.5 + 0.07), wy, z), window_mat if (i + floor_index) % 4 != 0 else warm_window)
+	# A tall landmark tower creates the Riyadh-inspired skyline silhouette.
+	_add_box(root, Vector3(8.0, 72.0, 8.0), Vector3(48.0, 35.7, -138.0), _material(Color(0.025, 0.09, 0.18), 0.82, 0.16))
+	_add_box(root, Vector3(3.2, 14.0, 3.2), Vector3(48.0, 78.0, -138.0), window_mat)
+	# Ferris wheel silhouette with neon pink rim and spokes.
+	var wheel_root := Node3D.new()
+	wheel_root.position = Vector3(-43.0, 13.0, -168.0)
+	root.add_child(wheel_root)
+	var wheel_mat := _material(Color(0.95, 0.16, 0.52), 0.4, 0.2)
+	wheel_mat.emission_enabled = true
+	wheel_mat.emission = Color(1.0, 0.035, 0.34)
+	wheel_mat.emission_energy_multiplier = 2.1
+	var rim := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.88
+	torus.outer_radius = 1.0
+	rim.mesh = torus
+	rim.scale = Vector3(10.5, 10.5, 1.0)
+	rim.rotation_degrees.x = 90.0
+	rim.material_override = wheel_mat
+	wheel_root.add_child(rim)
+	var hub := _add_box(wheel_root, Vector3(1.2, 1.2, 1.2), Vector3.ZERO, wheel_mat)
+	for spoke_index in range(12):
+		var angle := TAU * float(spoke_index) / 12.0
+		var spoke := _add_box(wheel_root, Vector3(0.12, 10.0, 0.12), Vector3(sin(angle) * 5.0, cos(angle) * 5.0, 0.0), wheel_mat)
+		spoke.rotation_degrees.z = -rad_to_deg(angle)
+		spoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for side in [-1.0, 1.0]:
+		_add_box(root, Vector3(0.5, 7.0, 0.5), Vector3(-43.0 + side * 5.0, 3.5, -168.0), _material(Color(0.045, 0.06, 0.12), 0.6, 0.3))
+	# Small warm skyline beacons; keep actual dynamic lights limited for mobile.
+	for i in range(6):
+		var beacon := OmniLight3D.new()
+		beacon.position = Vector3(-35.0 + float(i) * 14.0, 13.0 + float(i % 3) * 3.0, -110.0 - float(i) * 27.0)
+		beacon.light_color = Color(1.0, 0.24, 0.12) if i % 2 == 0 else Color(0.10, 0.48, 1.0)
+		beacon.light_energy = 0.65
+		beacon.omni_range = 18.0
+		beacon.shadow_enabled = false
+		root.add_child(beacon)
+
+func _apply_signature_car_finish() -> void:
+	var visual: Node3D = game.get("car_visual")
+	if visual == null:
+		return
+	_recolor_vehicle(visual, true)
+	var stripe_mat := _material(Color(0.012, 0.018, 0.032), 0.72, 0.18)
+	_add_box(visual, Vector3(0.20, 0.035, 1.95), Vector3(-0.25, 1.025, -1.43), stripe_mat)
+	_add_box(visual, Vector3(0.20, 0.035, 1.95), Vector3(0.25, 1.025, -1.43), stripe_mat)
+	var rear_wing := _add_box(visual, Vector3(2.05, 0.10, 0.34), Vector3(0.0, 1.63, 1.72), stripe_mat)
+	rear_wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if game.get("rivals") != null:
+		for index in range(game.rivals.size()):
+			if index == 0:
+				_recolor_vehicle(game.rivals[index], false, Color(0.025, 0.30, 0.95))
+			elif index == 1:
+				_recolor_vehicle(game.rivals[index], false, Color(1.0, 0.62, 0.035))
+
+func _recolor_vehicle(node: Node, player_car: bool, override_color: Color = Color(0.9, 0.1, 0.08)) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			var mesh_instance := child as MeshInstance3D
+			var source := mesh_instance.material_override as StandardMaterial3D
+			if source != null:
+				var c := source.albedo_color
+				if maxf(c.r, maxf(c.g, c.b)) > 0.45 and (c.b > c.r * 1.15 or (not player_car and c.g > c.r * 0.85)):
+					var replacement := source.duplicate() as StandardMaterial3D
+					replacement.albedo_color = Color(0.92, 0.025, 0.045) if player_car else override_color
+					replacement.metallic = 0.82
+					replacement.roughness = 0.16
+					if player_car:
+						replacement.emission_enabled = true
+						replacement.emission = Color(0.16, 0.006, 0.012)
+						replacement.emission_energy_multiplier = 0.22
+					mesh_instance.material_override = replacement
+		_recolor_vehicle(child, player_car, override_color)
+
+func _build_menu() -> void:
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 30
+	menu_layer.name = "JopanCinematicMenu"
+	add_child(menu_layer)
+	menu_root = Control.new()
+	menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	menu_layer.add_child(menu_root)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.008, 0.012, 0.035, 0.20)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_root.add_child(shade)
+	var brand := _label("JOPAN", 76, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	brand.position = Vector2(42.0, 38.0)
+	brand.size = Vector2(610.0, 88.0)
+	menu_root.add_child(brand)
+	var racing := _label("RACING", 62, Color(1.0, 0.035, 0.075), HORIZONTAL_ALIGNMENT_LEFT)
+	racing.position = Vector2(230.0, 112.0)
+	racing.size = Vector2(420.0, 76.0)
+	menu_root.add_child(racing)
+	var tagline := _label("FEEL THE SPEED", 24, Color(1.0, 0.92, 0.93), HORIZONTAL_ALIGNMENT_LEFT)
+	tagline.position = Vector2(48.0, 206.0)
+	tagline.size = Vector2(440.0, 42.0)
+	menu_root.add_child(tagline)
+	var brand_note := _label("JOPAN LABS AI   •   PLAY  /  RACE  /  WIN", 15, Color(0.90, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	brand_note.position = Vector2(42.0, -54.0)
+	brand_note.anchor_top = 1.0
+	brand_note.anchor_bottom = 1.0
+	brand_note.size = Vector2(470.0, 30.0)
+	menu_root.add_child(brand_note)
+	var menu_box := VBoxContainer.new()
+	menu_box.anchor_left = 0.72
+	menu_box.anchor_right = 0.98
+	menu_box.anchor_top = 0.30
+	menu_box.anchor_bottom = 0.92
+	menu_box.add_theme_constant_override("separation", 13)
+	menu_root.add_child(menu_box)
+	var start := _menu_button("▶   ابدأ اللعبة", true)
+	menu_box.add_child(start)
+	start.pressed.connect(_start_race)
+	var settings := _menu_button("⚙   الإعدادات", false)
+	menu_box.add_child(settings)
+	settings.pressed.connect(_show_settings)
+	var achievements := _menu_button("🏆   الإنجازات", false)
+	menu_box.add_child(achievements)
+	achievements.pressed.connect(_show_achievements)
+	var instructions := _menu_button("🎮   التعليمات", false)
+	menu_box.add_child(instructions)
+	instructions.pressed.connect(_show_instructions)
+	var garage := _menu_button("🚘   المرآب", false)
+	menu_box.add_child(garage)
+	garage.pressed.connect(_open_garage)
+	var exit := _menu_button("↗   خروج", false)
+	menu_box.add_child(exit)
+	exit.pressed.connect(_exit_game)
+	info_panel = PanelContainer.new()
+	info_panel.visible = false
+	info_panel.anchor_left = 0.28
+	info_panel.anchor_right = 0.70
+	info_panel.anchor_top = 0.28
+	info_panel.anchor_bottom = 0.75
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.012, 0.035, 0.085, 0.96)
+	panel_style.border_color = Color(1.0, 0.12, 0.16, 0.95)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(18)
+	panel_style.content_margin_left = 24.0
+	panel_style.content_margin_right = 24.0
+	panel_style.content_margin_top = 20.0
+	panel_style.content_margin_bottom = 20.0
+	info_panel.add_theme_stylebox_override("panel", panel_style)
+	menu_root.add_child(info_panel)
+	var info_box := VBoxContainer.new()
+	info_box.add_theme_constant_override("separation", 14)
+	info_panel.add_child(info_box)
+	info_text = _label("", 22, Color(0.95, 0.97, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	info_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_box.add_child(info_text)
+	var close := _menu_button("إغلاق", false)
+	info_box.add_child(close)
+	close.pressed.connect(func(): info_panel.visible = false)
+
+func _menu_button(caption: String, primary: bool) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0.0, 66.0 if primary else 58.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 23 if primary else 19)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.70, 0.012, 0.045, 0.96) if primary else Color(0.012, 0.035, 0.09, 0.94)
+	normal.border_color = Color(1.0, 0.22, 0.25, 1.0) if primary else Color(0.26, 0.60, 0.86, 0.92)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(18)
+	normal.content_margin_left = 18.0
+	normal.content_margin_right = 18.0
+	normal.shadow_color = Color(0.85, 0.01, 0.04, 0.35)
+	normal.shadow_size = 9
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.94, 0.025, 0.065, 1.0) if primary else Color(0.025, 0.09, 0.17, 1.0)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
+	button.focus_mode = Control.FOCUS_NONE
+	return button
+
+func _label(caption: String, font_size: int, color: Color, alignment: HorizontalAlignment) -> Label:
+	var label := Label.new()
+	label.text = caption
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.horizontal_alignment = alignment
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	label.add_theme_constant_override("shadow_offset_x", 3)
+	label.add_theme_constant_override("shadow_offset_y", 3)
+	return label
+
+func _show_settings() -> void:
+	info_text.text = "الإعدادات\n\nالصوت: استخدم زر الصوت داخل اللعبة.\nالجودة: وضع التوافق مناسب للهواتف.\nالتحكم: لمس الشاشة أو لوحة المفاتيح."
+	info_panel.visible = true
+
+func _show_achievements() -> void:
+	info_text.text = "الإنجازات\n\nالسباقات المكتملة: %d\nأفضل مركز: #%02d\nأفضل مسافة: %.0f متر\nالرصيد: %d" % [int(game.get("races_completed")), int(game.get("best_rank")), float(game.get("best_distance")), int(game.get("coins"))]
+	info_panel.visible = true
+
+func _show_instructions() -> void:
+	info_text.text = "تعليمات السباق\n\n◀ / ▶  التوجيه\nGO  التسارع\nBRAKE  الفرامل\nN₂O  النيترو\nDRIFT  الانجراف\nاجتز نقاط التفتيش الثلاثة وكن في المركز الأول."
+	info_panel.visible = true
+
+func _start_race() -> void:
+	manual_hide = true
+	menu_root.visible = false
+	if game.has_method("_start_race_from_menu"):
+		game.call("_start_race_from_menu")
+
+func _open_garage() -> void:
+	manual_hide = true
+	menu_root.visible = false
+	if game.has_method("_open_garage"):
+		game.call("_open_garage")
+
+func _exit_game() -> void:
+	info_text.text = "شكراً للعب JOPAN RACING\nيمكنك إغلاق علامة التبويب للعودة لاحقاً."
+	info_panel.visible = true
+
+func _set_menu_camera(enabled: bool) -> void:
+	if game.get("camera_rig") == null or game.get("camera") == null or game.get("car") == null:
+		return
+	if enabled:
+		game.camera_rig.position = Vector3(0.0, 3.1, -8.8)
+		game.camera.position = Vector3(0.0, 0.95, -3.8)
+		game.camera.look_at(game.car.global_position + Vector3(0.0, 0.8, 1.0), Vector3.UP)
+	else:
+		game.camera_rig.position = original_rig_position
+		game.camera.position = original_camera_position
+		game.call("_update_camera", 0.0)
+	menu_camera_applied = enabled
+
+func _material(color: Color, metallic: float = 0.0, roughness: float = 0.75) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
+
+func _add_box(parent: Node3D, dimensions: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.position = position
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
