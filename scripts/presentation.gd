@@ -16,12 +16,88 @@ func _ready() -> void:
 	game = get_parent()
 	if game == null:
 		return
+	# The game root builds its car, road and lighting in its own _ready().
+	# Defer this layer so the cinematic treatment is applied after those nodes exist.
+	call_deferred("_initialize_presentation")
+
+func _initialize_presentation() -> void:
+	if game == null or not is_instance_valid(game):
+		return
 	_apply_night_race_look()
 	_build_city_landmarks()
 	_apply_signature_car_finish()
+	_build_headlight_rig()
+	_build_street_lights()
+	_build_wet_road_glints()
 	_build_menu()
 	if game.get("main_menu_overlay") != null:
 		game.main_menu_overlay.visible = false
+
+func _build_headlight_rig() -> void:
+	var visual: Node3D = game.get("car_visual")
+	if visual == null:
+		return
+	for side in [-1.0, 1.0]:
+		var beam := SpotLight3D.new()
+		beam.name = "LEDHeadlightBeam"
+		beam.position = Vector3(side * 0.62, 0.82, -2.12)
+		beam.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
+		beam.light_color = Color(0.72, 0.86, 1.0)
+		beam.light_energy = 2.8
+		beam.spot_range = 48.0
+		beam.spot_angle = 30.0
+		beam.shadow_enabled = false
+		visual.add_child(beam)
+
+func _build_street_lights() -> void:
+	var root: Node3D = game.get("race_environment_root")
+	if root == null:
+		return
+	var pole_mat := _material(Color(0.018, 0.028, 0.052), 0.72, 0.28)
+	var lamp_mat := _material(Color(0.72, 0.86, 1.0), 0.12, 0.18)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(0.36, 0.62, 1.0)
+	lamp_mat.emission_energy_multiplier = 2.4
+	for index in range(10):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var z := -28.0 - float(index / 2) * 76.0
+		var x := side * 13.8
+		_add_box(root, Vector3(0.20, 8.2, 0.20), Vector3(x, 4.1, z), pole_mat)
+		var arm := _add_box(root, Vector3(2.2, 0.16, 0.18), Vector3(x - side * 0.92, 8.0, z), pole_mat)
+		arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lamp := _add_box(root, Vector3(0.72, 0.16, 0.42), Vector3(x - side * 1.75, 7.88, z), lamp_mat)
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var glow := OmniLight3D.new()
+		glow.position = Vector3(x - side * 1.75, 7.65, z)
+		glow.light_color = Color(0.42, 0.62, 1.0)
+		glow.light_energy = 1.05
+		glow.omni_range = 17.0
+		glow.shadow_enabled = false
+		root.add_child(glow)
+
+func _build_wet_road_glints() -> void:
+	var root: Node3D = game.get("race_environment_root")
+	if root == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 290126
+	var glint_colors: Array[Color] = [
+		Color(0.10, 0.34, 0.62, 0.20),
+		Color(0.62, 0.055, 0.10, 0.16),
+		Color(0.62, 0.72, 0.92, 0.13)
+	]
+	for index in range(30):
+		var material := _material(glint_colors[index % glint_colors.size()], 0.28, 0.10)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var streak := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(rng.randf_range(0.10, 0.34), rng.randf_range(2.2, 7.5))
+		streak.mesh = plane
+		streak.material_override = material
+		streak.position = Vector3(rng.randf_range(-8.7, 8.7), -0.022, -rng.randf_range(10.0, 540.0))
+		streak.rotation.y = rng.randf_range(-0.10, 0.10)
+		streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(streak)
 
 func _process(_delta: float) -> void:
 	if game == null or menu_root == null:
@@ -64,6 +140,11 @@ func _apply_night_race_look() -> void:
 		env.fog_enabled = true
 		env.fog_light_color = Color(0.34, 0.20, 0.30)
 		env.fog_density = 0.0024
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.glow_enabled = true
+		env.glow_intensity = 0.55
+		env.glow_strength = 0.72
+		env.glow_bloom = 0.10
 	if game.get("world_sun") != null:
 		game.world_sun.light_color = Color(0.50, 0.56, 0.92)
 		game.world_sun.light_energy = 0.48
