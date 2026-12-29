@@ -281,7 +281,7 @@ func _menu_button(caption: String, primary: bool) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	return button
 
-func _label(caption: String, font_size: int, color: Color, alignment: HorizontalAlignment) -> Label:
+func _label(caption: String, font_size: int, color: Color, alignment: int) -> Label:
 	var label := Label.new()
 	label.text = caption
 	label.add_theme_font_size_override("font_size", font_size)
