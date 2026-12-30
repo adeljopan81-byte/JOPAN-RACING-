@@ -615,7 +615,7 @@ func _rebuild_vehicle_models_for_mode() -> void:
 		var rival_model := Node3D.new()
 		rival_model.name = "VehicleModel"
 		rival.add_child(rival_model)
-		var rival_color := [Color(0.95, 0.27, 0.15), Color(0.98, 0.68, 0.12), Color(0.55, 0.34, 0.88), Color(0.82, 0.86, 0.91), Color(0.12, 0.72, 0.42)][rival_index % 5]
+		var rival_color: Color = [Color(0.95, 0.27, 0.15), Color(0.98, 0.68, 0.12), Color(0.55, 0.34, 0.88), Color(0.82, 0.86, 0.91), Color(0.12, 0.72, 0.42)][rival_index % 5]
 		if formula_one_mode:
 			_add_formula_one_model(rival_model, rival_color, false)
 		else:
