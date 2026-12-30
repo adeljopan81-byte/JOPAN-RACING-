@@ -46,6 +46,11 @@ var touch_accel: bool = false
 var touch_brake: bool = false
 var touch_nitro: bool = false
 var touch_drift: bool = false
+var touch_climb: bool = false
+var touch_descend: bool = false
+var flight_altitude: float = 3.0
+var climb_button: Button
+var dive_button: Button
 var drifting: bool = false
 var rivals: Array[Node3D] = []
 var rival_speeds: Array[float] = []
@@ -623,6 +628,16 @@ func _add_formula_one_model(parent: Node3D, body_color: Color, player_car: bool)
 		wishbone.rotation.y = side * -0.20
 
 
+func _update_flight_controls() -> void:
+	var show_flight_controls := vehicle_class == 3
+	if climb_button != null:
+		climb_button.visible = show_flight_controls
+	if dive_button != null:
+		dive_button.visible = show_flight_controls
+	if not show_flight_controls:
+		touch_climb = false
+		touch_descend = false
+
 func _toggle_race_mode() -> void:
 	vehicle_class = (vehicle_class + 1) % 4
 	formula_one_mode = vehicle_class == 1
@@ -631,6 +646,7 @@ func _toggle_race_mode() -> void:
 		race_mode_button.text = class_names[vehicle_class] + "  •  TAP TO CHANGE"
 		race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.0, 0.88, 1.0))
 	_rebuild_vehicle_models_for_mode()
+	_update_flight_controls()
 	if status_label != null:
 		status_label.text = ["SUPERCAR GT CLASS SELECTED", "FORMULA 1 CLASS SELECTED", "SUPERBIKE CLASS SELECTED", "AIRCRAFT CLASS SELECTED"][vehicle_class]
 
@@ -1140,6 +1156,33 @@ func _build_hud() -> void:
 	_add_touch_button(root, "GO", Vector2(-116, -112), Vector2(92, 88), "accel")
 	_add_touch_button(root, "N₂O", Vector2(-116, -218), Vector2(92, 76), "nitro")
 	_add_touch_button(root, "DRIFT", Vector2(-222, -218), Vector2(92, 76), "drift")
+	climb_button = Button.new()
+	climb_button.text = "CLIMB  +"
+	climb_button.position = Vector2(-330, -218)
+	climb_button.size = Vector2(96, 76)
+	climb_button.anchor_left = 1.0
+	climb_button.anchor_right = 1.0
+	climb_button.anchor_top = 1.0
+	climb_button.anchor_bottom = 1.0
+	climb_button.focus_mode = Control.FOCUS_NONE
+	climb_button.add_theme_font_size_override("font_size", 13)
+	root.add_child(climb_button)
+	climb_button.button_down.connect(_set_touch_action.bind("climb", true))
+	climb_button.button_up.connect(_set_touch_action.bind("climb", false))
+	dive_button = Button.new()
+	dive_button.text = "DIVE  -"
+	dive_button.position = Vector2(-330, -130)
+	dive_button.size = Vector2(96, 76)
+	dive_button.anchor_left = 1.0
+	dive_button.anchor_right = 1.0
+	dive_button.anchor_top = 1.0
+	dive_button.anchor_bottom = 1.0
+	dive_button.focus_mode = Control.FOCUS_NONE
+	dive_button.add_theme_font_size_override("font_size", 13)
+	root.add_child(dive_button)
+	dive_button.button_down.connect(_set_touch_action.bind("descend", true))
+	dive_button.button_up.connect(_set_touch_action.bind("descend", false))
+	_update_flight_controls()
 
 	var restart_button := Button.new()
 	restart_button.text = "RESTART"
@@ -1772,6 +1815,8 @@ func _set_touch_action(action: String, pressed: bool) -> void:
 		"brake": touch_brake = pressed
 		"nitro": touch_nitro = pressed
 		"drift": touch_drift = pressed
+		"climb": touch_climb = pressed
+		"descend": touch_descend = pressed
 
 func _make_label(text_value: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -1938,10 +1983,17 @@ func _physics_process(delta: float) -> void:
 	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.32, 0.32)
 	var body_roll := -steering_input * (0.16 if drifting else 0.10)
 	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll + (steering_input * 0.28 if vehicle_class == 2 else 0.0), 6.5 * delta)
-	var aircraft_pitch := -0.10 if (Input.is_action_pressed("accelerate") or touch_accel) else 0.035
+	var flight_pitch_input := 0.0
+	if vehicle_class == 3:
+		if touch_climb or Input.is_key_pressed(KEY_R):
+			flight_pitch_input += 1.0
+		if touch_descend or Input.is_key_pressed(KEY_F):
+			flight_pitch_input -= 1.0
+		flight_altitude = clampf(flight_altitude + flight_pitch_input * 5.0 * delta, 2.2, 9.0)
+	var aircraft_pitch := -0.10 - flight_pitch_input * 0.12 if (Input.is_action_pressed("accelerate") or touch_accel or flight_pitch_input > 0.0) else 0.035 - flight_pitch_input * 0.12
 	car_visual.rotation.x = lerpf(car_visual.rotation.x, aircraft_pitch if vehicle_class == 3 else 0.0, 3.0 * delta)
 	if vehicle_class == 3:
-		car.position.y = move_toward(car.position.y, 3.0 + sin(Time.get_ticks_msec() * 0.0018) * 0.22, 1.6 * delta)
+		car.position.y = move_toward(car.position.y, flight_altitude + sin(Time.get_ticks_msec() * 0.0018) * 0.12, 4.0 * delta)
 	else:
 		car.position.y = move_toward(car.position.y, 0.42, 4.0 * delta)
 	var body_yaw := -steering_input * (0.12 if drifting else 0.055) - slip_angle * (0.65 if drifting else 0.22)
