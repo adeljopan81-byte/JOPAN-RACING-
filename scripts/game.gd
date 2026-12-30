@@ -751,6 +751,57 @@ func _add_motorcycle_model(parent: Node3D, paint_color: Color, player_vehicle: b
 	_add_ellipsoid(parent, Vector3(0.20, 0.30, 0.22), Vector3(0.0, 1.76, 0.12), carbon)
 	_add_box(parent, Vector3(0.52, 0.06, 0.34), Vector3(0.0, 1.10, -0.54), glow)
 
+	# MotoGP-inspired aerodynamic front fairing and dark racing windscreen.
+	var front_fairing := _add_ellipsoid(parent, Vector3(0.62, 0.76, 0.86), Vector3(0.0, 1.27, -1.02), paint)
+	front_fairing.name = "MotorcycleFrontFairing"
+	front_fairing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var windscreen := _add_ellipsoid(parent, Vector3(0.40, 0.34, 0.42), Vector3(0.0, 1.70, -0.91), _make_material(Color(0.025, 0.11, 0.16), 0.38, 0.12))
+	windscreen.name = "MotorcycleWindscreen"
+	# Twin LED running lights and sharp lower carbon splitter.
+	for side in [-1.0, 1.0]:
+		var headlight := _add_ellipsoid(parent, Vector3(0.12, 0.10, 0.16), Vector3(side * 0.19, 1.13, -1.43), glow)
+		headlight.name = "MotorcycleLED"
+	var splitter := _add_box(parent, Vector3(0.78, 0.08, 0.30), Vector3(0.0, 0.88, -1.32), carbon)
+	splitter.rotation.x = -0.12
+	# Reinforced front fork legs and brake hardware.
+	for side in [-1.0, 1.0]:
+		var fork := _add_box(parent, Vector3(0.075, 0.78, 0.09), Vector3(side * 0.19, 0.91, -1.25), metal)
+		fork.rotation.x = -0.10
+		var brake_disc := MeshInstance3D.new()
+		var disc_mesh := CylinderMesh.new()
+		disc_mesh.top_radius = 0.31
+		disc_mesh.bottom_radius = 0.31
+		disc_mesh.height = 0.035
+		brake_disc.mesh = disc_mesh
+		brake_disc.material_override = metal
+		brake_disc.rotation_degrees.z = 90.0
+		brake_disc.position = Vector3(side * 0.14, 0.54, -1.48)
+		parent.add_child(brake_disc)
+	# Compact exhaust canister and rear-set foot pegs.
+	var exhaust := _add_ellipsoid(parent, Vector3(0.20, 0.20, 0.82), Vector3(0.34, 0.91, 0.48), metal)
+	exhaust.name = "MotorcycleExhaust"
+	exhaust.rotation.x = -0.18
+	for side in [-1.0, 1.0]:
+		_add_box(parent, Vector3(0.24, 0.07, 0.16), Vector3(side * 0.30, 0.78, 0.24), carbon)
+	# Original racing rider silhouette: tucked torso, helmet, arms and legs.
+	var rider_suit := _make_material(Color(0.025, 0.045, 0.065), 0.18, 0.72)
+	var rider := _add_ellipsoid(parent, Vector3(0.43, 0.62, 0.72), Vector3(0.0, 1.78, 0.18), rider_suit)
+	rider.name = "MotorcycleRiderTorso"
+	rider.rotation.x = -0.38
+	var helmet := _add_ellipsoid(parent, Vector3(0.34, 0.34, 0.34), Vector3(0.0, 2.08, -0.38), paint)
+	helmet.name = "MotorcycleRiderHelmet"
+	var visor := _add_ellipsoid(parent, Vector3(0.29, 0.13, 0.20), Vector3(0.0, 2.09, -0.54), _make_material(Color(0.012, 0.055, 0.075), 0.55, 0.10))
+	visor.name = "MotorcycleHelmetVisor"
+	for side in [-1.0, 1.0]:
+		var arm := _add_ellipsoid(parent, Vector3(0.16, 0.18, 0.72), Vector3(side * 0.27, 1.58, -0.43), rider_suit)
+		arm.rotation.x = -0.42
+		arm.rotation.z = side * 0.20
+		var leg := _add_ellipsoid(parent, Vector3(0.19, 0.22, 0.72), Vector3(side * 0.20, 1.27, 0.49), rider_suit)
+		leg.rotation.x = 0.30
+	# Race number panel and contrasting side-wing accents.
+	var number_panel := _add_box(parent, Vector3(0.035, 0.28, 0.40), Vector3(0.31, 1.22, -0.94), carbon)
+	number_panel.name = "MotorcycleRaceNumberPanel"
+
 
 func _add_aircraft_model(parent: Node3D, paint_color: Color, player_vehicle: bool) -> void:
 	var paint := _make_material(paint_color, 0.68, 0.22)
