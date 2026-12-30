@@ -1938,7 +1938,8 @@ func _physics_process(delta: float) -> void:
 	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.32, 0.32)
 	var body_roll := -steering_input * (0.16 if drifting else 0.10)
 	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll + (steering_input * 0.28 if vehicle_class == 2 else 0.0), 6.5 * delta)
-	car_visual.rotation.x = lerpf(car_visual.rotation.x, (-0.10 if accelerating else 0.035) if vehicle_class == 3 else 0.0, 3.0 * delta)
+	var aircraft_pitch := -0.10 if (Input.is_action_pressed("accelerate") or touch_accel) else 0.035
+	car_visual.rotation.x = lerpf(car_visual.rotation.x, aircraft_pitch if vehicle_class == 3 else 0.0, 3.0 * delta)
 	if vehicle_class == 3:
 		car.position.y = move_toward(car.position.y, 3.0 + sin(Time.get_ticks_msec() * 0.0018) * 0.22, 1.6 * delta)
 	else:
