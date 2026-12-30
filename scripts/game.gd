@@ -70,6 +70,7 @@ var selected_paint: int = 1
 var selected_car: int = 0
 var selected_race_event: int = 0
 var formula_one_mode: bool = false
+var vehicle_class: int = 0 # 0 GT, 1 Formula 1, 2 superbike, 3 aircraft
 var race_mode_button: Button
 var race_environment_root: Node3D
 var world_environment: WorldEnvironment
@@ -491,7 +492,7 @@ func _build_mountain_scenery() -> void:
 func _build_player() -> void:
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
-	car.position = Vector3(0, 0.42, 0)
+	car.position = Vector3(0, 3.0 if vehicle_class == 3 else 0.42, 0)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.9, 1.25, 4.0)
@@ -623,13 +624,15 @@ func _add_formula_one_model(parent: Node3D, body_color: Color, player_car: bool)
 
 
 func _toggle_race_mode() -> void:
-	formula_one_mode = not formula_one_mode
+	vehicle_class = (vehicle_class + 1) % 4
+	formula_one_mode = vehicle_class == 1
+	var class_names: Array[String] = ["🏎  SUPERCAR GT", "🏁  FORMULA 1", "🏍  SUPERBIKE", "✈  AIR RACE"]
 	if race_mode_button != null:
-		race_mode_button.text = "✓  FORMULA 1  /  OPEN WHEEL" if formula_one_mode else "🏎  SUPERCAR RACING  /  GT"
-		race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.96, 0.99, 1.0))
+		race_mode_button.text = class_names[vehicle_class] + "  •  TAP TO CHANGE"
+		race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.0, 0.88, 1.0))
 	_rebuild_vehicle_models_for_mode()
 	if status_label != null:
-		status_label.text = "FORMULA 1 CLASS SELECTED" if formula_one_mode else "SUPERCAR GT CLASS SELECTED"
+		status_label.text = ["SUPERCAR GT CLASS SELECTED", "FORMULA 1 CLASS SELECTED", "SUPERBIKE CLASS SELECTED", "AIRCRAFT CLASS SELECTED"][vehicle_class]
 
 
 func _rebuild_vehicle_models_for_mode() -> void:
@@ -641,14 +644,13 @@ func _rebuild_vehicle_models_for_mode() -> void:
 		var model := Node3D.new()
 		model.name = "VehicleModel"
 		car_visual.add_child(model)
-		if formula_one_mode:
-			_add_formula_one_model(model, CAR_PAINTS[selected_paint], true)
-		else:
-			_add_car_model(model, Color(0.0, 0.72, 0.95), true)
-		if not formula_one_mode:
+		_match_vehicle_model(model, CAR_PAINTS[selected_paint], true)
+		if vehicle_class == 0:
 			_apply_selected_car_model()
 		elif car_style_details != null and is_instance_valid(car_style_details):
 			car_style_details.queue_free()
+	if car != null:
+		car.position.y = 3.0 if vehicle_class == 3 else 0.42
 	for rival_index in range(rivals.size()):
 		var rival := rivals[rival_index]
 		var old_rival_model := rival.get_node_or_null("VehicleModel")
@@ -659,10 +661,98 @@ func _rebuild_vehicle_models_for_mode() -> void:
 		rival_model.name = "VehicleModel"
 		rival.add_child(rival_model)
 		var rival_color: Color = [Color(0.95, 0.27, 0.15), Color(0.98, 0.68, 0.12), Color(0.55, 0.34, 0.88), Color(0.82, 0.86, 0.91), Color(0.12, 0.72, 0.42)][rival_index % 5]
-		if formula_one_mode:
-			_add_formula_one_model(rival_model, rival_color, false)
-		else:
-			_add_car_model(rival_model, rival_color, false)
+		_match_vehicle_model(rival_model, rival_color, false)
+
+
+func _match_vehicle_model(parent: Node3D, paint: Color, player_vehicle: bool) -> void:
+	match vehicle_class:
+		0:
+			_add_car_model(parent, paint, player_vehicle)
+		1:
+			_add_formula_one_model(parent, paint, player_vehicle)
+		2:
+			_add_motorcycle_model(parent, paint, player_vehicle)
+		3:
+			_add_aircraft_model(parent, paint, player_vehicle)
+
+
+func _add_motorcycle_model(parent: Node3D, paint_color: Color, player_vehicle: bool) -> void:
+	var paint := _make_material(paint_color, 0.72, 0.2)
+	var carbon := _make_material(Color(0.018, 0.025, 0.035), 0.62, 0.28)
+	var metal := _make_material(Color(0.48, 0.58, 0.66), 0.82, 0.24)
+	var glow := _make_material(Color(0.0, 0.84, 1.0) if player_vehicle else paint_color.lightened(0.35), 0.55, 0.18)
+	glow.emission_enabled = true
+	glow.emission = glow.albedo_color
+	glow.emission_energy_multiplier = 1.25
+	# Two large exposed racing wheels, narrow frame, sculpted tank and tail.
+	for z_pos in [-1.48, 1.42]:
+		var tire := MeshInstance3D.new()
+		var tire_mesh := CylinderMesh.new()
+		tire_mesh.top_radius = 0.52
+		tire_mesh.bottom_radius = 0.52
+		tire_mesh.height = 0.22
+		tire.mesh = tire_mesh
+		tire.material_override = carbon
+		tire.rotation_degrees.z = 90.0
+		tire.position = Vector3(0.0, 0.54, z_pos)
+		parent.add_child(tire)
+		var rim := MeshInstance3D.new()
+		var rim_mesh := CylinderMesh.new()
+		rim_mesh.top_radius = 0.27
+		rim_mesh.bottom_radius = 0.27
+		rim_mesh.height = 0.24
+		rim.mesh = rim_mesh
+		rim.material_override = metal
+		rim.rotation_degrees.z = 90.0
+		rim.position = tire.position
+		parent.add_child(rim)
+	_add_ellipsoid(parent, Vector3(0.43, 0.48, 0.88), Vector3(0.0, 1.04, -0.05), paint)
+	_add_ellipsoid(parent, Vector3(0.34, 0.25, 0.62), Vector3(0.0, 1.35, 0.62), paint)
+	_add_ellipsoid(parent, Vector3(0.30, 0.24, 0.45), Vector3(0.0, 1.38, -0.72), carbon)
+	_add_box(parent, Vector3(0.12, 0.52, 0.12), Vector3(0.0, 1.20, 0.78), metal)
+	_add_box(parent, Vector3(1.12, 0.10, 0.12), Vector3(0.0, 1.42, -0.98), metal)
+	_add_ellipsoid(parent, Vector3(0.34, 0.28, 0.34), Vector3(0.0, 1.55, -1.18), glow)
+	_add_box(parent, Vector3(0.52, 0.12, 0.38), Vector3(0.0, 0.72, 0.88), carbon)
+	_add_box(parent, Vector3(0.12, 0.42, 0.18), Vector3(0.0, 0.95, 0.0), metal)
+	_add_box(parent, Vector3(0.12, 0.12, 0.68), Vector3(0.0, 0.74, -0.15), carbon)
+	_add_box(parent, Vector3(0.12, 0.10, 0.72), Vector3(0.0, 0.76, 0.20), carbon)
+	_add_ellipsoid(parent, Vector3(0.20, 0.30, 0.22), Vector3(0.0, 1.76, 0.12), carbon)
+	_add_box(parent, Vector3(0.52, 0.06, 0.34), Vector3(0.0, 1.10, -0.54), glow)
+
+
+func _add_aircraft_model(parent: Node3D, paint_color: Color, player_vehicle: bool) -> void:
+	var paint := _make_material(paint_color, 0.68, 0.22)
+	var dark := _make_material(Color(0.018, 0.028, 0.045), 0.72, 0.25)
+	var glass := _make_material(Color(0.035, 0.12, 0.18), 0.5, 0.12)
+	var glow := _make_material(Color(0.0, 0.84, 1.0) if player_vehicle else paint_color.lightened(0.35), 0.55, 0.18)
+	glow.emission_enabled = true
+	glow.emission = glow.albedo_color
+	glow.emission_energy_multiplier = 1.5
+	# Sleek single-seat jet racer with swept wings, tail fins and twin engines.
+	_add_ellipsoid(parent, Vector3(0.48, 0.46, 3.25), Vector3(0.0, 1.32, -0.05), paint)
+	_add_ellipsoid(parent, Vector3(0.38, 0.32, 1.02), Vector3(0.0, 1.56, -0.88), glass)
+	_add_ellipsoid(parent, Vector3(0.30, 0.22, 1.20), Vector3(0.0, 1.20, 1.30), dark)
+	_add_box(parent, Vector3(5.8, 0.16, 1.52), Vector3(0.0, 1.18, -0.05), paint)
+	_add_box(parent, Vector3(3.6, 0.12, 0.78), Vector3(0.0, 1.35, 1.82), dark)
+	_add_box(parent, Vector3(0.18, 0.82, 0.88), Vector3(0.0, 1.70, 2.00), paint)
+	_add_box(parent, Vector3(0.24, 0.32, 0.42), Vector3(-0.32, 1.05, 2.72), glow)
+	_add_box(parent, Vector3(0.24, 0.32, 0.42), Vector3(0.32, 1.05, 2.72), glow)
+	for side in [-1.0, 1.0]:
+		_add_ellipsoid(parent, Vector3(0.36, 0.34, 0.54), Vector3(side * 0.72, 1.12, 0.98), dark)
+		_add_box(parent, Vector3(0.12, 0.12, 0.85), Vector3(side * 0.72, 0.92, 0.70), glow)
+	# Retractable-style landing gear, kept light for mobile rendering.
+	for side in [-1.0, 1.0]:
+		_add_box(parent, Vector3(0.09, 0.42, 0.09), Vector3(side * 0.62, 0.62, 0.42), dark)
+		var wheel := MeshInstance3D.new()
+		var wheel_mesh := CylinderMesh.new()
+		wheel_mesh.top_radius = 0.16
+		wheel_mesh.bottom_radius = 0.16
+		wheel_mesh.height = 0.12
+		wheel.mesh = wheel_mesh
+		wheel.material_override = dark
+		wheel.rotation_degrees.z = 90.0
+		wheel.position = Vector3(side * 0.62, 0.35, 0.42)
+		parent.add_child(wheel)
 
 
 func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
@@ -1231,7 +1321,7 @@ func _build_main_menu() -> void:
 	var mode_heading := _make_label("CHOOSE YOUR RACING CLASS", 15, Color(0.0, 0.82, 1.0))
 	mode_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(mode_heading)
-	race_mode_button = _make_pause_button("🏎  SUPERCAR RACING  /  GT", Color(0.0, 0.78, 1.0), Color(0.012, 0.065, 0.12))
+	race_mode_button = _make_pause_button("🏎  SUPERCAR GT  •  TAP TO CHANGE", Color(0.0, 0.78, 1.0), Color(0.012, 0.065, 0.12))
 	race_mode_button.custom_minimum_size.y = 58.0
 	race_mode_button.add_theme_font_size_override("font_size", 17)
 	content.add_child(race_mode_button)
@@ -1761,6 +1851,18 @@ func _add_key_action(action_name: String, keys: Array[int]) -> void:
 		event.physical_keycode = keycode
 		InputMap.action_add_event(action_name, event)
 
+func _get_vehicle_speed_multiplier() -> float:
+	match vehicle_class:
+		1:
+			return 1.35
+		2:
+			return 1.18
+		3:
+			return 1.62
+		_:
+			return 1.0
+
+
 func _physics_process(delta: float) -> void:
 	if race_paused:
 		return
@@ -1783,14 +1885,14 @@ func _physics_process(delta: float) -> void:
 		brake_active = braking
 		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
 		if accelerating:
-			var damage_speed_limit := _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (0.62 if robot_mode else 1.0) * (1.0 - car_damage * 0.0035)
+			var damage_speed_limit := _get_upgraded_max_speed() * _get_vehicle_speed_multiplier() * (0.62 if robot_mode else 1.0) * (1.0 - car_damage * 0.0035)
 			speed_mps = move_toward(speed_mps, damage_speed_limit, _get_upgraded_acceleration() * delta)
 		else:
 			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
 		if braking:
 			speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
 		if using_nitro:
-			speed_mps = minf(speed_mps + (26.0 if formula_one_mode else 20.0) * delta, _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (0.62 if robot_mode else 1.0) * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
+			speed_mps = minf(speed_mps + (30.0 if vehicle_class == 3 else 26.0 if formula_one_mode else 20.0) * delta, _get_upgraded_max_speed() * _get_vehicle_speed_multiplier() * (0.62 if robot_mode else 1.0) * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
 			nitro = maxf(nitro - 24.0 * delta, 0.0)
 		else:
 			nitro = minf(nitro + 5.0 * delta, _get_upgraded_nitro_capacity())
@@ -1835,7 +1937,12 @@ func _physics_process(delta: float) -> void:
 		speed_mps = maxf(speed_mps - 8.0 * delta, 0.0)
 	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.32, 0.32)
 	var body_roll := -steering_input * (0.16 if drifting else 0.10)
-	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll, 6.5 * delta)
+	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll + (steering_input * 0.28 if vehicle_class == 2 else 0.0), 6.5 * delta)
+	car_visual.rotation.x = lerpf(car_visual.rotation.x, (-0.10 if accelerating else 0.035) if vehicle_class == 3 else 0.0, 3.0 * delta)
+	if vehicle_class == 3:
+		car.position.y = move_toward(car.position.y, 3.0 + sin(Time.get_ticks_msec() * 0.0018) * 0.22, 1.6 * delta)
+	else:
+		car.position.y = move_toward(car.position.y, 0.42, 4.0 * delta)
 	var body_yaw := -steering_input * (0.12 if drifting else 0.055) - slip_angle * (0.65 if drifting else 0.22)
 	car_visual.rotation.y = lerpf(car_visual.rotation.y, body_yaw, 5.5 * delta)
 	_update_rivals(delta)
