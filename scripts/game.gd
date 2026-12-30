@@ -1783,7 +1783,6 @@ func _physics_process(delta: float) -> void:
 		brake_active = braking
 		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
 		if accelerating:
-			var damage_speed_limit :=		if accelerating:
 			var damage_speed_limit := _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (0.62 if robot_mode else 1.0) * (1.0 - car_damage * 0.0035)
 			speed_mps = move_toward(speed_mps, damage_speed_limit, _get_upgraded_acceleration() * delta)
 		else:
