@@ -66,6 +66,8 @@ var garage_overlay: Control
 var selected_paint: int = 1
 var selected_car: int = 0
 var selected_race_event: int = 0
+var formula_one_mode: bool = false
+var race_mode_button: Button
 var race_environment_root: Node3D
 var world_environment: WorldEnvironment
 var world_sky_material: ProceduralSkyMaterial
@@ -498,7 +500,13 @@ func _build_player() -> void:
 	car_visual = Node3D.new()
 	car_visual.name = "CarVisual"
 	car.add_child(car_visual)
-	_add_car_model(car_visual, Color(0.0, 0.72, 0.95), true)
+	var vehicle_model := Node3D.new()
+	vehicle_model.name = "VehicleModel"
+	car_visual.add_child(vehicle_model)
+	if formula_one_mode:
+		_add_formula_one_model(vehicle_model, CAR_PAINTS[selected_paint], true)
+	else:
+		_add_car_model(vehicle_model, Color(0.0, 0.72, 0.95), true)
 	_apply_car_paint()
 	_build_vehicle_effects()
 	_build_damage_visuals()
@@ -514,6 +522,100 @@ func _build_player() -> void:
 	camera.fov = 76.0
 	camera.current = true
 	camera_rig.add_child(camera)
+
+func _add_formula_one_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
+	# Original lightweight open-wheel single-seater silhouette for Formula racing.
+	var paint := _make_material(body_color, 0.72, 0.2)
+	var carbon := _make_material(Color(0.018, 0.025, 0.035), 0.62, 0.28)
+	var glass := _make_material(Color(0.035, 0.075, 0.095), 0.35, 0.2)
+	var accent := _make_material(Color(1.0, 0.78, 0.12) if player_car else body_color.lightened(0.32), 0.55, 0.22)
+	# Narrow central monocoque, pointed nose and cockpit.
+	_add_ellipsoid(parent, Vector3(0.72, 0.42, 2.55), Vector3(0.0, 0.62, -0.05), paint)
+	_add_ellipsoid(parent, Vector3(0.48, 0.24, 1.15), Vector3(0.0, 0.70, -1.28), paint)
+	_add_box(parent, Vector3(0.52, 0.12, 0.62), Vector3(0.0, 0.91, -1.42), accent)
+	_add_ellipsoid(parent, Vector3(0.48, 0.48, 0.62), Vector3(0.0, 1.02, 0.05), glass)
+	# Halo safety ring and support.
+	_add_box(parent, Vector3(0.07, 0.55, 0.08), Vector3(0.0, 1.34, -0.22), carbon)
+	_add_box(parent, Vector3(1.02, 0.07, 0.08), Vector3(0.0, 1.59, 0.04), carbon)
+	# Sidepods and floor.
+	_add_box(parent, Vector3(0.56, 0.34, 1.45), Vector3(-0.64, 0.48, 0.12), paint)
+	_add_box(parent, Vector3(0.56, 0.34, 1.45), Vector3(0.64, 0.48, 0.12), paint)
+	_add_box(parent, Vector3(1.62, 0.10, 2.62), Vector3(0.0, 0.28, 0.08), carbon)
+	# Front wing with end plates.
+	_add_box(parent, Vector3(2.18, 0.12, 0.38), Vector3(0.0, 0.37, -2.02), carbon)
+	_add_box(parent, Vector3(1.82, 0.055, 0.13), Vector3(0.0, 0.47, -2.12), accent)
+	for side in [-1.0, 1.0]:
+		_add_box(parent, Vector3(0.10, 0.38, 0.40), Vector3(side * 1.04, 0.48, -2.02), paint)
+		# Exposed wide slick tyres and metallic hubs.
+		for axle_z in [-1.28, 1.22]:
+			var tyre := MeshInstance3D.new()
+			var tyre_mesh := CylinderMesh.new()
+			tyre_mesh.top_radius = 0.48 if axle_z > 0.0 else 0.40
+			tyre_mesh.bottom_radius = tyre_mesh.top_radius
+			tyre_mesh.height = 0.34
+			tyre.mesh = tyre_mesh
+			tyre.material_override = _make_material(Color(0.012, 0.014, 0.018), 0.02, 0.92)
+			tyre.rotation_degrees.z = 90.0
+			tyre.position = Vector3(side * 1.03, 0.43, axle_z)
+			parent.add_child(tyre)
+			var rim := MeshInstance3D.new()
+			var rim_mesh := CylinderMesh.new()
+			rim_mesh.top_radius = 0.19
+			rim_mesh.bottom_radius = 0.19
+			rim_mesh.height = 0.36
+			rim.mesh = rim_mesh
+			rim.material_override = accent
+			rim.rotation_degrees.z = 90.0
+			rim.position = Vector3(side * 1.03, 0.43, axle_z)
+			parent.add_child(rim)
+	# Rear wing and central support.
+	_add_box(parent, Vector3(2.05, 0.12, 0.34), Vector3(0.0, 1.30, 1.78), carbon)
+	_add_box(parent, Vector3(1.78, 0.07, 0.16), Vector3(0.0, 1.43, 1.78), accent)
+	_add_box(parent, Vector3(0.10, 0.48, 0.12), Vector3(0.0, 1.02, 1.63), carbon)
+	# Racing number panel and front suspension wishbones.
+	_add_box(parent, Vector3(0.08, 0.08, 0.72), Vector3(0.0, 0.93, 0.78), accent)
+	for side in [-1.0, 1.0]:
+		var wishbone := _add_box(parent, Vector3(0.045, 0.045, 1.22), Vector3(side * 0.72, 0.58, -0.82), carbon)
+		wishbone.rotation.y = side * -0.20
+
+
+func _toggle_race_mode() -> void:
+	formula_one_mode = not formula_one_mode
+	if race_mode_button != null:
+		race_mode_button.text = "✓  FORMULA 1  /  OPEN WHEEL" if formula_one_mode else "🏎  SUPERCAR RACING  /  GT"
+		 race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.96, 0.99, 1.0))
+	_rebuild_vehicle_models_for_mode()
+	if status_label != null:
+		status_label.text = "FORMULA 1 CLASS SELECTED" if formula_one_mode else "SUPERCAR GT CLASS SELECTED"
+
+
+func _rebuild_vehicle_models_for_mode() -> void:
+	if car_visual != null:
+		var old_model := car_visual.get_node_or_null("VehicleModel")
+		if old_model != null:
+			old_model.queue_free()
+		var model := Node3D.new()
+		model.name = "VehicleModel"
+		car_visual.add_child(model)
+		if formula_one_mode:
+			_add_formula_one_model(model, CAR_PAINTS[selected_paint], true)
+		else:
+			_add_car_model(model, Color(0.0, 0.72, 0.95), true)
+		_apply_selected_car_model()
+	for rival_index in range(rivals.size()):
+		var rival := rivals[rival_index]
+		var old_rival_model := rival.get_node_or_null("VehicleModel")
+		if old_rival_model != null:
+			old_rival_model.queue_free()
+		var rival_model := Node3D.new()
+		rival_model.name = "VehicleModel"
+		rival.add_child(rival_model)
+		var rival_color := [Color(0.95, 0.27, 0.15), Color(0.98, 0.68, 0.12), Color(0.55, 0.34, 0.88), Color(0.82, 0.86, 0.91), Color(0.12, 0.72, 0.42)][rival_index % 5]
+		if formula_one_mode:
+			_add_formula_one_model(rival_model, rival_color, false)
+		else:
+			_add_car_model(rival_model, rival_color, false)
+
 
 func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
 	# Layered procedural supercar body: low nose, sculpted shoulders, canopy and aero kit.
@@ -770,7 +872,13 @@ func _build_opponents() -> void:
 		rival.name = "Rival_%02d" % (i + 1)
 		rival.position = Vector3([-5.8, 5.8, -1.9, 2.0, -5.8, 5.8, 0.0][i], 0.0, -float(i + 1) * 66.0)
 		add_child(rival)
-		_add_car_model(rival, colors[i % colors.size()], false)
+		var rival_model := Node3D.new()
+		rival_model.name = "VehicleModel"
+		rival.add_child(rival_model)
+		if formula_one_mode:
+			_add_formula_one_model(rival_model, colors[i % colors.size()], false)
+		else:
+			_add_car_model(rival_model, colors[i % colors.size()], false)
 		rivals.append(rival)
 		var speed_range: Vector2 = RACE_EVENT_RIVAL_SPEEDS[selected_race_event]
 		rival_speeds.append(rng.randf_range(speed_range.x, speed_range.y))
@@ -1060,6 +1168,15 @@ func _build_main_menu() -> void:
 		race_event_buttons.append(event_button)
 		event_button.pressed.connect(_select_race_event.bind(event_index))
 	_update_race_event_buttons()
+
+	var mode_heading := _make_label("CHOOSE YOUR RACING CLASS", 15, Color(0.0, 0.82, 1.0))
+	mode_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(mode_heading)
+	race_mode_button = _make_pause_button("🏎  SUPERCAR RACING  /  GT", Color(0.0, 0.78, 1.0), Color(0.012, 0.065, 0.12))
+	race_mode_button.custom_minimum_size.y = 58.0
+	race_mode_button.add_theme_font_size_override("font_size", 17)
+	content.add_child(race_mode_button)
+	race_mode_button.pressed.connect(_toggle_race_mode)
 
 	var start := _make_pause_button("▶   START RACE", Color(0.02, 0.92, 0.34), Color(0.005, 0.15, 0.065))
 	start.custom_minimum_size.y = 78.0
