@@ -36,7 +36,7 @@ func _run_vehicle_class_test() -> void:
 			game._toggle_race_mode()
 			await process_frame
 
-	if game.vehicle_class != 3 or not game.formula_one_mode == false:
+	if game.vehicle_class != 3 or game.formula_one_mode:
 		_fail("Aircraft class selection did not persist.")
 		return
 	if game.race_mode_button == null or not game.race_mode_button.text.contains("AIR RACE"):
