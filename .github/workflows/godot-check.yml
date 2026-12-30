@@ -42,6 +42,12 @@ jobs:
           echo "$output"
           echo "$output" | grep -q "ROBOT_TRANSFORM_TEST: PASS"
 
+      - name: Test GT, Formula 1, superbike and aircraft classes
+        run: |
+          output=$(timeout 45s godot --headless --path . --script res://tests/vehicle_class_smoke.gd 2>&1)
+          echo "$output"
+          echo "$output" | grep -q "VEHICLE_CLASS_SMOKE_TEST: PASS"
+
       - name: Test all circuit atmosphere palettes
         run: |
           output=$(timeout 45s godot --headless --path . --script res://tests/race_environment_smoke.gd 2>&1)
