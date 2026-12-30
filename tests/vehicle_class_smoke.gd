@@ -42,6 +42,26 @@ func _run_vehicle_class_test() -> void:
 	if game.race_mode_button == null or not game.race_mode_button.text.contains("AIR RACE"):
 		_fail("Aircraft class selector label did not update.")
 		return
+	if game.climb_button == null or game.dive_button == null or not game.climb_button.visible or not game.dive_button.visible:
+		_fail("Aircraft climb and dive touch controls are not visible in air mode.")
+		return
+	game.flight_altitude = 3.0
+	game._set_touch_action("climb", true)
+	game._update_flight_altitude(2.0)
+	game._set_touch_action("climb", false)
+	if absf(game.flight_altitude - 9.0) > 0.01:
+		_fail("Aircraft climb control did not respect the maximum altitude.")
+		return
+	game._set_touch_action("descend", true)
+	game._update_flight_altitude(2.0)
+	game._set_touch_action("descend", false)
+	if absf(game.flight_altitude - 2.2) > 0.01:
+		_fail("Aircraft dive control did not respect the minimum altitude.")
+		return
+	game._toggle_race_mode()
+	if game.climb_button.visible or game.dive_button.visible:
+		_fail("Aircraft-only controls remained visible in a ground vehicle mode.")
+		return
 
 	print("VEHICLE_CLASS_SMOKE_TEST: PASS")
 	print("GT, Formula 1, superbike and aircraft models, selection, and speed profiles verified.")
