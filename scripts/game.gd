@@ -593,7 +593,8 @@ func _rebuild_vehicle_models_for_mode() -> void:
 	if car_visual != null:
 		var old_model := car_visual.get_node_or_null("VehicleModel")
 		if old_model != null:
-			old_model.queue_free()
+			car_visual.remove_child(old_model)
+			old_model.free()
 		var model := Node3D.new()
 		model.name = "VehicleModel"
 		car_visual.add_child(model)
@@ -601,12 +602,16 @@ func _rebuild_vehicle_models_for_mode() -> void:
 			_add_formula_one_model(model, CAR_PAINTS[selected_paint], true)
 		else:
 			_add_car_model(model, Color(0.0, 0.72, 0.95), true)
-		_apply_selected_car_model()
+		if not formula_one_mode:
+			_apply_selected_car_model()
+		elif car_style_details != null and is_instance_valid(car_style_details):
+			car_style_details.queue_free()
 	for rival_index in range(rivals.size()):
 		var rival := rivals[rival_index]
 		var old_rival_model := rival.get_node_or_null("VehicleModel")
 		if old_rival_model != null:
-			old_rival_model.queue_free()
+			rival.remove_child(old_rival_model)
+			old_rival_model.free()
 		var rival_model := Node3D.new()
 		rival_model.name = "VehicleModel"
 		rival.add_child(rival_model)
