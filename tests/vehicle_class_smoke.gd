@@ -27,6 +27,18 @@ func _run_vehicle_class_test() -> void:
 			_fail("Vehicle class %d speed tuning is incorrect." % class_index)
 			return
 		if class_index == 2:
+			if model.get_node_or_null("MotorcycleFrontFairing") == null:
+				_fail("Superbike front fairing was not created.")
+				return
+			if model.get_node_or_null("MotorcycleWindscreen") == null:
+				_fail("Superbike windscreen was not created.")
+				return
+			if model.get_node_or_null("MotorcycleRiderHelmet") == null or model.get_node_or_null("MotorcycleRiderTorso") == null:
+				_fail("Superbike rider silhouette was not created.")
+				return
+			if model.get_node_or_null("MotorcycleExhaust") == null:
+				_fail("Superbike exhaust detail was not created.")
+				return
 			var low_speed_lean: float = game._get_motorcycle_lean(1.0, 10.0)
 			var high_speed_lean: float = game._get_motorcycle_lean(1.0, 80.0)
 			var opposite_lean: float = game._get_motorcycle_lean(-1.0, 80.0)
