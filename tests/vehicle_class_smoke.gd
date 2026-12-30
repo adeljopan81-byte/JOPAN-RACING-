@@ -26,7 +26,7 @@ func _run_vehicle_class_test() -> void:
 		if absf(game._get_vehicle_speed_multiplier() - expected_multipliers[class_index]) > 0.001:
 			_fail("Vehicle class %d speed tuning is incorrect." % class_index)
 			return
-			if class_index == 2:
+		if class_index == 2:
 			var low_speed_lean := game._get_motorcycle_lean(1.0, 10.0)
 			var high_speed_lean := game._get_motorcycle_lean(1.0, 80.0)
 			var opposite_lean := game._get_motorcycle_lean(-1.0, 80.0)
@@ -36,7 +36,7 @@ func _run_vehicle_class_test() -> void:
 			if absf(high_speed_lean) <= absf(low_speed_lean):
 				_fail("Superbike lean did not increase with speed.")
 				return
-	if class_index == 3 and absf(game.car.position.y - 3.0) > 0.01:
+		if class_index == 3 and absf(game.car.position.y - 3.0) > 0.01:
 			_fail("Aircraft did not enter its elevated flight position.")
 			return
 		if class_index < 3 and absf(game.car.position.y - 0.42) > 0.01:
