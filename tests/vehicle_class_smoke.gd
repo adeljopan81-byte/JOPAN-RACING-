@@ -27,9 +27,9 @@ func _run_vehicle_class_test() -> void:
 			_fail("Vehicle class %d speed tuning is incorrect." % class_index)
 			return
 		if class_index == 2:
-			var low_speed_lean := game._get_motorcycle_lean(1.0, 10.0)
-			var high_speed_lean := game._get_motorcycle_lean(1.0, 80.0)
-			var opposite_lean := game._get_motorcycle_lean(-1.0, 80.0)
+			var low_speed_lean: float = game._get_motorcycle_lean(1.0, 10.0)
+			var high_speed_lean: float = game._get_motorcycle_lean(1.0, 80.0)
+			var opposite_lean: float = game._get_motorcycle_lean(-1.0, 80.0)
 			if low_speed_lean >= 0.0 or high_speed_lean >= 0.0 or opposite_lean <= 0.0:
 				_fail("Superbike lean direction did not follow steering input.")
 				return
