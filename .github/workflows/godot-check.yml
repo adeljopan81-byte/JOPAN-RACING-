@@ -36,6 +36,12 @@ jobs:
             exit 1
           fi
 
+      - name: Test robot transformation and return to vehicle
+        run: |
+          output=$(timeout 45s godot --headless --path . --script res://tests/robot_transform_smoke.gd 2>&1)
+          echo "$output"
+          echo "$output" | grep -q "ROBOT_TRANSFORM_TEST: PASS"
+
       - name: Test all circuit atmosphere palettes
         run: |
           output=$(timeout 45s godot --headless --path . --script res://tests/race_environment_smoke.gd 2>&1)
