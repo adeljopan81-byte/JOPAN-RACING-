@@ -628,6 +628,11 @@ func _add_formula_one_model(parent: Node3D, body_color: Color, player_car: bool)
 		wishbone.rotation.y = side * -0.20
 
 
+func _get_motorcycle_lean(steering_input: float, current_speed: float) -> float:
+	var speed_factor := clampf(current_speed / 80.0, 0.0, 1.0)
+	var lean_limit := lerpf(0.16, 0.42, speed_factor)
+	return clampf(-steering_input, -1.0, 1.0) * lean_limit
+
 func _update_flight_altitude(delta: float) -> float:
 	if vehicle_class != 3:
 		return 0.0
@@ -1971,8 +1976,14 @@ func _physics_process(delta: float) -> void:
 	var damage_handling_factor := _get_upgraded_handling() * (1.0 - car_damage * 0.002)
 	var normal_lateral_speed := (4.5 + speed_mps * 0.095) * damage_handling_factor
 	var drift_lateral_speed := 5.5 + speed_mps * 0.15
+	if vehicle_class == 2:
+		# A superbike has a tighter steering envelope and smoother lateral grip than a car.
+		normal_lateral_speed = (3.8 + speed_mps * 0.078) * damage_handling_factor
+		drift_lateral_speed = 4.2 + speed_mps * 0.105
 	var lateral_target := steering_input * (drift_lateral_speed if drifting else normal_lateral_speed)
 	var lateral_grip := (3.2 + speed_mps * 0.025) if drifting else (8.0 + speed_mps * 0.07)
+	if vehicle_class == 2:
+		lateral_grip = (4.0 + speed_mps * 0.025) if drifting else (9.5 + speed_mps * 0.055)
 	car.velocity.x = move_toward(car.velocity.x, lateral_target, lateral_grip * delta)
 	if drifting:
 		# Handbrake drift trades a little speed for a wider, looser slide.
@@ -1993,7 +2004,9 @@ func _physics_process(delta: float) -> void:
 		speed_mps = maxf(speed_mps - 8.0 * delta, 0.0)
 	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.32, 0.32)
 	var body_roll := -steering_input * (0.16 if drifting else 0.10)
-	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll + (steering_input * 0.28 if vehicle_class == 2 else 0.0), 6.5 * delta)
+	if vehicle_class == 2:
+		body_roll = _get_motorcycle_lean(steering_input, speed_mps)
+	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll, 6.5 * delta)
 	var flight_pitch_input := _update_flight_altitude(delta)
 	var aircraft_pitch := -0.10 - flight_pitch_input * 0.12 if (Input.is_action_pressed("accelerate") or touch_accel or flight_pitch_input > 0.0) else 0.035 - flight_pitch_input * 0.12
 	car_visual.rotation.x = lerpf(car_visual.rotation.x, aircraft_pitch if vehicle_class == 3 else 0.0, 3.0 * delta)
