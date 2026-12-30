@@ -1044,7 +1044,7 @@ func _build_hud() -> void:
 	root.add_child(transform_button)
 	transform_button.pressed.connect(_toggle_robot_form)
 
-	_add_touch_button(root, "◀", Vector2(24, -112)	_add_touch_button(root, "◀", Vector2(24, -112), Vector2(96, 88), "left")
+	_add_touch_button(root, "◀", Vector2(24, -112), Vector2(96, 88), "left")
 	_add_touch_button(root, "▶", Vector2(132, -112), Vector2(96, 88), "right")
 	_add_touch_button(root, "BRAKE", Vector2(-222, -112), Vector2(92, 88), "brake")
 	_add_touch_button(root, "GO", Vector2(-116, -112), Vector2(92, 88), "accel")
