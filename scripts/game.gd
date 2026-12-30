@@ -628,6 +628,17 @@ func _add_formula_one_model(parent: Node3D, body_color: Color, player_car: bool)
 		wishbone.rotation.y = side * -0.20
 
 
+func _update_flight_altitude(delta: float) -> float:
+	if vehicle_class != 3:
+		return 0.0
+	var pitch_input := 0.0
+	if touch_climb or Input.is_key_pressed(KEY_R):
+		pitch_input += 1.0
+	if touch_descend or Input.is_key_pressed(KEY_F):
+		pitch_input -= 1.0
+	flight_altitude = clampf(flight_altitude + pitch_input * 5.0 * delta, 2.2, 9.0)
+	return pitch_input
+
 func _update_flight_controls() -> void:
 	var show_flight_controls := vehicle_class == 3
 	if climb_button != null:
@@ -1983,13 +1994,7 @@ func _physics_process(delta: float) -> void:
 	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.32, 0.32)
 	var body_roll := -steering_input * (0.16 if drifting else 0.10)
 	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll + (steering_input * 0.28 if vehicle_class == 2 else 0.0), 6.5 * delta)
-	var flight_pitch_input := 0.0
-	if vehicle_class == 3:
-		if touch_climb or Input.is_key_pressed(KEY_R):
-			flight_pitch_input += 1.0
-		if touch_descend or Input.is_key_pressed(KEY_F):
-			flight_pitch_input -= 1.0
-		flight_altitude = clampf(flight_altitude + flight_pitch_input * 5.0 * delta, 2.2, 9.0)
+	var flight_pitch_input := _update_flight_altitude(delta)
 	var aircraft_pitch := -0.10 - flight_pitch_input * 0.12 if (Input.is_action_pressed("accelerate") or touch_accel or flight_pitch_input > 0.0) else 0.035 - flight_pitch_input * 0.12
 	car_visual.rotation.x = lerpf(car_visual.rotation.x, aircraft_pitch if vehicle_class == 3 else 0.0, 3.0 * delta)
 	if vehicle_class == 3:
