@@ -262,35 +262,65 @@ func _build_menu() -> void:
 	menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	menu_layer.add_child(menu_root)
+
+	# Cinematic dark overlay keeps the 3D city and red hero car visible.
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.008, 0.012, 0.035, 0.20)
+	shade.color = Color(0.008, 0.012, 0.035, 0.17)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_root.add_child(shade)
-	var brand := _label("JOPAN", 76, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	brand.position = Vector2(42.0, 38.0)
-	brand.size = Vector2(610.0, 88.0)
+
+	# Main title block, aligned to the upper-left like the supplied reference.
+	var brand := _label("JOPAN", 78, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	brand.position = Vector2(42.0, 30.0)
+	brand.size = Vector2(650.0, 92.0)
+	brand.add_theme_font_size_override("font_size", 78)
 	menu_root.add_child(brand)
-	var racing := _label("RACING", 62, Color(1.0, 0.035, 0.075), HORIZONTAL_ALIGNMENT_LEFT)
-	racing.position = Vector2(230.0, 112.0)
-	racing.size = Vector2(420.0, 76.0)
+	var racing := _label("RACING", 66, Color(1.0, 0.025, 0.065), HORIZONTAL_ALIGNMENT_LEFT)
+	racing.position = Vector2(230.0, 105.0)
+	racing.size = Vector2(430.0, 78.0)
 	menu_root.add_child(racing)
-	var tagline := _label("FEEL THE SPEED", 24, Color(1.0, 0.92, 0.93), HORIZONTAL_ALIGNMENT_LEFT)
-	tagline.position = Vector2(48.0, 206.0)
-	tagline.size = Vector2(440.0, 42.0)
+	var speed_line := ColorRect.new()
+	speed_line.position = Vector2(42.0, 188.0)
+	speed_line.size = Vector2(610.0, 7.0)
+	speed_line.color = Color(0.92, 0.025, 0.055, 0.96)
+	menu_root.add_child(speed_line)
+	var tagline := _label("FEEL THE SPEED", 27, Color(1.0, 0.94, 0.94), HORIZONTAL_ALIGNMENT_LEFT)
+	tagline.position = Vector2(48.0, 205.0)
+	tagline.size = Vector2(470.0, 46.0)
 	menu_root.add_child(tagline)
-	var brand_note := _label("JOPAN LABS AI   •   PLAY  /  RACE  /  WIN", 15, Color(0.90, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+
+	# JOPAN LABS identity at the upper-right.
+	var labs := _label("JOPAN\nLABS AI", 23, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	labs.anchor_left = 0.84
+	labs.anchor_right = 0.98
+	labs.anchor_top = 0.035
+	labs.anchor_bottom = 0.16
+	labs.add_theme_font_size_override("font_size", 23)
+	menu_root.add_child(labs)
+	var brand_note := _label("JOPAN RACING   •   PLAY  /  RACE  /  WIN", 16, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	brand_note.position = Vector2(42.0, -54.0)
 	brand_note.anchor_top = 1.0
 	brand_note.anchor_bottom = 1.0
-	brand_note.size = Vector2(470.0, 30.0)
+	brand_note.size = Vector2(480.0, 32.0)
 	menu_root.add_child(brand_note)
+
+	# Sound toggle in the upper-left corner.
+	var sound := _menu_button("◖))", false)
+	sound.position = Vector2(24.0, 22.0)
+	sound.size = Vector2(74.0, 62.0)
+	sound.custom_minimum_size = Vector2(74.0, 62.0)
+	sound.add_theme_font_size_override("font_size", 25)
+	menu_root.add_child(sound)
+	sound.pressed.connect(_toggle_menu_sound)
+
+	# Right-side Arabic menu, matching the reference order and hierarchy.
 	var menu_box := VBoxContainer.new()
-	menu_box.anchor_left = 0.72
-	menu_box.anchor_right = 0.98
-	menu_box.anchor_top = 0.30
-	menu_box.anchor_bottom = 0.92
-	menu_box.add_theme_constant_override("separation", 13)
+	menu_box.anchor_left = 0.735
+	menu_box.anchor_right = 0.975
+	menu_box.anchor_top = 0.515
+	menu_box.anchor_bottom = 0.955
+	menu_box.add_theme_constant_override("separation", 10)
 	menu_root.add_child(menu_box)
 	var start := _menu_button("▶   ابدأ اللعبة", true)
 	menu_box.add_child(start)
@@ -301,15 +331,13 @@ func _build_menu() -> void:
 	var achievements := _menu_button("🏆   الإنجازات", false)
 	menu_box.add_child(achievements)
 	achievements.pressed.connect(_show_achievements)
-	var instructions := _menu_button("🎮   التعليمات", false)
+	var instructions := _menu_button("🎮   تعليمات", false)
 	menu_box.add_child(instructions)
 	instructions.pressed.connect(_show_instructions)
-	var garage := _menu_button("🚘   المرآب", false)
-	menu_box.add_child(garage)
-	garage.pressed.connect(_open_garage)
-	var exit := _menu_button("↗   خروج", false)
+	var exit := _menu_button("⇥   خروج", false)
 	menu_box.add_child(exit)
 	exit.pressed.connect(_exit_game)
+
 	info_panel = PanelContainer.new()
 	info_panel.visible = false
 	info_panel.anchor_left = 0.28
@@ -317,8 +345,8 @@ func _build_menu() -> void:
 	info_panel.anchor_top = 0.28
 	info_panel.anchor_bottom = 0.75
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.012, 0.035, 0.085, 0.96)
-	panel_style.border_color = Color(1.0, 0.12, 0.16, 0.95)
+	panel_style.bg_color = Color(0.012, 0.035, 0.085, 0.97)
+	panel_style.border_color = Color(1.0, 0.12, 0.16, 0.98)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(18)
 	panel_style.content_margin_left = 24.0
@@ -337,6 +365,11 @@ func _build_menu() -> void:
 	var close := _menu_button("إغلاق", false)
 	info_box.add_child(close)
 	close.pressed.connect(func(): info_panel.visible = false)
+
+func _toggle_menu_sound() -> void:
+	var bus := AudioServer.get_bus_index("Master")
+	if bus >= 0:
+		AudioServer.set_bus_mute(bus, not AudioServer.is_bus_mute(bus))
 
 func _menu_button(caption: String, primary: bool) -> Button:
 	var button := Button.new()
