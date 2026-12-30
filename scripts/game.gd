@@ -21,6 +21,9 @@ const RACE_EVENT_BUTTON_NAMES: Array[String] = ["ROOKIE / DESERT", "PRO / COAST"
 const RACE_EVENT_REWARD_MULTIPLIERS: Array[float] = [1.0, 1.5, 2.0]
 const RACE_EVENT_RIVAL_SPEEDS: Array[Vector2] = [Vector2(34.0, 58.0), Vector2(42.0, 64.0), Vector2(50.0, 70.0)]
 
+var robot_visual: Node3D
+var robot_mode: bool = false
+var transform_button: Button
 var car: CharacterBody3D
 var car_visual: Node3D
 var camera_rig: Node3D
@@ -512,6 +515,9 @@ func _build_player() -> void:
 	_build_damage_visuals()
 	_build_impact_effect()
 	_apply_selected_car_model()
+	_build_player_robot()
+
+	camera_rig = Node3D.new()	_apply_selected_car_model()
 
 	camera_rig = Node3D.new()
 	camera_rig.position = Vector3(0, 3.7, 8.8)
@@ -522,6 +528,45 @@ func _build_player() -> void:
 	camera.fov = 76.0
 	camera.current = true
 	camera_rig.add_child(camera)
+
+func _build_player_robot() -> void:
+	robot_visual = Node3D.new()
+	robot_visual.name = "PlayerMechForm"
+	robot_visual.visible = false
+	car.add_child(robot_visual)
+	var armor := _make_material(Color(0.015, 0.34, 0.72), 0.82, 0.2)
+	var dark := _make_material(Color(0.018, 0.028, 0.045), 0.78, 0.26)
+	var cyan := _make_material(Color(0.0, 0.86, 1.0), 0.5, 0.16)
+	cyan.emission_enabled = true
+	cyan.emission = Color(0.0, 0.72, 1.0)
+	cyan.emission_energy_multiplier = 1.8
+	var joint := _make_material(Color(0.12, 0.18, 0.25), 0.68, 0.32)
+	_add_box(robot_visual, Vector3(1.55, 1.65, 0.82), Vector3(0.0, 2.65, 0.0), armor)
+	_add_box(robot_visual, Vector3(0.72, 0.68, 0.62), Vector3(0.0, 3.82, 0.0), dark)
+	_add_box(robot_visual, Vector3(0.52, 0.13, 0.08), Vector3(0.0, 3.88, -0.33), cyan)
+	_add_box(robot_visual, Vector3(0.82, 0.52, 0.58), Vector3(0.0, 1.72, 0.0), joint)
+	_add_box(robot_visual, Vector3(0.56, 0.18, 0.12), Vector3(0.0, 2.82, -0.46), cyan)
+	for side in [-1.0, 1.0]:
+		_add_box(robot_visual, Vector3(0.78, 0.72, 0.82), Vector3(side * 1.12, 3.12, 0.0), armor)
+		_add_box(robot_visual, Vector3(0.48, 0.92, 0.54), Vector3(side * 1.16, 2.35, 0.0), joint)
+		_add_box(robot_visual, Vector3(0.62, 0.72, 0.68), Vector3(side * 1.16, 1.76, -0.12), armor)
+		_add_box(robot_visual, Vector3(0.62, 0.18, 0.72), Vector3(side * 1.16, 2.03, -0.20), cyan)
+		_add_box(robot_visual, Vector3(0.62, 0.92, 0.72), Vector3(side * 0.48, 0.88, 0.02), armor)
+		_add_box(robot_visual, Vector3(0.78, 0.30, 1.02), Vector3(side * 0.48, 0.28, -0.12), dark)
+		_add_box(robot_visual, Vector3(0.34, 1.08, 0.40), Vector3(side * 0.62, 4.02, 0.34), dark)
+		_add_box(robot_visual, Vector3(0.20, 0.56, 0.10), Vector3(side * 0.62, 4.06, 0.56), cyan)
+
+func _toggle_robot_form() -> void:
+	if robot_visual == null or not is_instance_valid(robot_visual):
+		return
+	robot_mode = not robot_mode
+	car_visual.visible = not robot_mode
+	robot_visual.visible = robot_mode
+	if transform_button != null:
+		transform_button.text = "🏎 RETURN TO CAR" if robot_mode else "🤖 TRANSFORM"
+		transform_button.add_theme_color_override("font_color", Color(0.0, 0.88, 1.0) if robot_mode else Color(0.94, 0.98, 1.0))
+	status_label.text = "JOPAN MECH FORM ACTIVATED" if robot_mode else "RACING VEHICLE FORM RESTORED"
+	status_label.add_theme_color_override("font_color", Color(0.0, 0.88, 1.0) if robot_mode else Color(0.25, 1.0, 0.62))
 
 func _add_formula_one_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
 	# Original lightweight open-wheel single-seater silhouette for Formula racing.
@@ -990,7 +1035,18 @@ func _build_hud() -> void:
 	nitro_bar.show_percentage = false
 	root.add_child(nitro_bar)
 
-	_add_touch_button(root, "◀", Vector2(24, -112), Vector2(96, 88), "left")
+	transform_button = Button.new()
+	transform_button.text = "🤖 TRANSFORM"
+	transform_button.position = Vector2(-286, 74)
+	transform_button.size = Vector2(258, 44)
+	transform_button.anchor_left = 1.0
+	transform_button.anchor_right = 1.0
+	transform_button.add_theme_font_size_override("font_size", 15)
+	transform_button.focus_mode = Control.FOCUS_NONE
+	root.add_child(transform_button)
+	transform_button.pressed.connect(_toggle_robot_form)
+
+	_add_touch_button(root, "◀", Vector2(24, -112)	_add_touch_button(root, "◀", Vector2(24, -112), Vector2(96, 88), "left")
 	_add_touch_button(root, "▶", Vector2(132, -112), Vector2(96, 88), "right")
 	_add_touch_button(root, "BRAKE", Vector2(-222, -112), Vector2(92, 88), "brake")
 	_add_touch_button(root, "GO", Vector2(-116, -112), Vector2(92, 88), "accel")
@@ -1729,14 +1785,15 @@ func _physics_process(delta: float) -> void:
 		brake_active = braking
 		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
 		if accelerating:
-			var damage_speed_limit := _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (1.0 - car_damage * 0.0035)
+			var damage_speed_limit :=		if accelerating:
+			var damage_speed_limit := _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (0.62 if robot_mode else 1.0) * (1.0 - car_damage * 0.0035)
 			speed_mps = move_toward(speed_mps, damage_speed_limit, _get_upgraded_acceleration() * delta)
 		else:
 			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
 		if braking:
 			speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
 		if using_nitro:
-			speed_mps = minf(speed_mps + (26.0 if formula_one_mode else 20.0) * delta, _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
+			speed_mps = minf(speed_mps + (26.0 if formula_one_mode else 20.0) * delta, _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (0.62 if robot_mode else 1.0) * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
 			nitro = maxf(nitro - 24.0 * delta, 0.0)
 		else:
 			nitro = minf(nitro + 5.0 * delta, _get_upgraded_nitro_capacity())
@@ -1936,6 +1993,8 @@ func _restart_race() -> void:
 	car.velocity = Vector3.ZERO
 	car.rotation = Vector3.ZERO
 	car_visual.rotation = Vector3.ZERO
+	if robot_mode:
+		_toggle_robot_form()
 	for wheel_mount in wheel_assemblies:
 		wheel_mount.rotation = Vector3.ZERO
 	for index in range(rivals.size()):
