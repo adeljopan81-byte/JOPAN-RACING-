@@ -517,8 +517,6 @@ func _build_player() -> void:
 	_apply_selected_car_model()
 	_build_player_robot()
 
-	camera_rig = Node3D.new()	_apply_selected_car_model()
-
 	camera_rig = Node3D.new()
 	camera_rig.position = Vector3(0, 3.7, 8.8)
 	add_child(camera_rig)
