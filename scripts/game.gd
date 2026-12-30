@@ -583,7 +583,7 @@ func _toggle_race_mode() -> void:
 	formula_one_mode = not formula_one_mode
 	if race_mode_button != null:
 		race_mode_button.text = "✓  FORMULA 1  /  OPEN WHEEL" if formula_one_mode else "🏎  SUPERCAR RACING  /  GT"
-		 race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.96, 0.99, 1.0))
+		race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.96, 0.99, 1.0))
 	_rebuild_vehicle_models_for_mode()
 	if status_label != null:
 		status_label.text = "FORMULA 1 CLASS SELECTED" if formula_one_mode else "SUPERCAR GT CLASS SELECTED"
@@ -1724,14 +1724,14 @@ func _physics_process(delta: float) -> void:
 		brake_active = braking
 		var using_nitro := (Input.is_action_pressed("nitro") or touch_nitro) and nitro > 0.0 and speed_mps > 8.0
 		if accelerating:
-			var damage_speed_limit := _get_upgraded_max_speed() * (1.0 - car_damage * 0.0035)
+			var damage_speed_limit := _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (1.0 - car_damage * 0.0035)
 			speed_mps = move_toward(speed_mps, damage_speed_limit, _get_upgraded_acceleration() * delta)
 		else:
 			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
 		if braking:
 			speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
 		if using_nitro:
-			speed_mps = minf(speed_mps + (20.0 + float(engine_upgrade) * 2.0) * delta, _get_upgraded_max_speed() * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
+			speed_mps = minf(speed_mps + (26.0 if formula_one_mode else 20.0) * delta, _get_upgraded_max_speed() * (1.35 if formula_one_mode else 1.0) * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
 			nitro = maxf(nitro - 24.0 * delta, 0.0)
 		else:
 			nitro = minf(nitro + 5.0 * delta, _get_upgraded_nitro_capacity())
