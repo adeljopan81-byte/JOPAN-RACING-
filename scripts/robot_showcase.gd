@@ -115,6 +115,49 @@ func _make_robot(index: int) -> Node3D:
 	for side in [-1.0, 1.0]:
 		var thruster := _add_ellipsoid(root, Vector3(0.22, 0.34, 0.16), Vector3(side * 0.62, 3.42, 0.92), accent)
 		thruster.name = "MechBackThruster"
+
+	# Premium hard-surface pass: layered chest plates, mechanical pistons and articulated joints.
+	var armor_edge := _material(Color(0.30, 0.39, 0.49), 0.9, 0.24)
+	var dark_recess := _material(Color(0.006, 0.012, 0.022), 0.55, 0.32)
+	var warning := _material(Color(1.0, 0.22, 0.035), 0.42, 0.26)
+	warning.emission_enabled = true
+	warning.emission = Color(1.0, 0.075, 0.012)
+	warning.emission_energy_multiplier = 0.65
+	# Layered V-shaped chest armour and inset cooling channels.
+	for side in [-1.0, 1.0]:
+		var chest_plate := _add_box(root, Vector3(0.72, 0.58, 0.16), Vector3(side * 0.43, 3.94, -0.53), armor)
+		chest_plate.rotation.z = side * -0.16
+		var chest_edge := _add_box(root, Vector3(0.055, 0.48, 0.055), Vector3(side * 0.79, 3.92, -0.59), armor_edge)
+		chest_edge.rotation.z = side * -0.16
+		for vent_index in range(3):
+			_add_box(root, Vector3(0.055, 0.24, 0.035), Vector3(side * (0.62 + float(vent_index) * 0.09), 3.48, -0.505), dark_recess)
+		# Shoulder actuator caps and visible hydraulic piston rods.
+		var shoulder_cap := _add_ellipsoid(root, Vector3(0.34, 0.34, 0.28), Vector3(side * 1.55, 4.38, -0.47), armor_edge)
+		shoulder_cap.name = "ShoulderActuatorCap"
+		var piston := MeshInstance3D.new()
+		var piston_mesh := CylinderMesh.new()
+		piston_mesh.top_radius = 0.075
+		piston_mesh.bottom_radius = 0.075
+		piston_mesh.height = 0.72
+		piston.mesh = piston_mesh
+		piston.material_override = armor_edge
+		piston.position = Vector3(side * 1.48, 3.24, -0.40)
+		piston.rotation_degrees.z = side * 8.0
+		root.add_child(piston)
+		# Knee pistons, shin vents and orange hazard tabs add readable mechanical scale.
+		_add_box(root, Vector3(0.12, 0.42, 0.055), Vector3(side * 0.55, 1.08, -0.49), armor_edge)
+		_add_box(root, Vector3(0.09, 0.20, 0.06), Vector3(side * 0.86, 1.72, -0.48), warning)
+	# Forearm armour receives a layered outer shell and illuminated status strip.
+	for side in [-1.0, 1.0]:
+		var forearm_plate := _add_box(root, Vector3(0.18, 0.58, 0.78), Vector3(side * 1.81, 2.66, -0.18), armor_edge)
+		forearm_plate.rotation.z = side * 0.08
+		_add_box(root, Vector3(0.08, 0.36, 0.08), Vector3(side * 1.91, 2.65, -0.46), accent)
+	# Neck collar, back stabilizer fins and a reinforced lower torso frame.
+	_add_box(root, Vector3(0.92, 0.18, 0.72), Vector3(0.0, 4.66, 0.22), armor_edge)
+	for side in [-1.0, 1.0]:
+		var back_fin := _add_box(root, Vector3(0.14, 1.12, 0.78), Vector3(side * 1.02, 4.18, 0.82), dark)
+		back_fin.rotation.z = side * -0.22
+		_add_box(root, Vector3(0.62, 0.12, 0.18), Vector3(side * 0.48, 2.34, 0.02), armor_edge)
 	return root
 
 func _add_ellipsoid(parent: Node3D, dimensions: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
