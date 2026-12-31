@@ -523,7 +523,7 @@ func _build_drift_arena_details() -> void:
 	for side in [-1.0, 1.0]:
 		for stand_index in range(5):
 			var z := -float(stand_index) * 92.0 - 62.0
-			var x := side * 18.0
+			var x: float = float(side) * 18.0
 			for tier in range(4):
 				var seat := _add_box(root, Vector3(5.4, 0.42, 15.0), Vector3(x, 1.0 + float(tier) * 0.72, z + float(tier) * 1.8), concrete if tier % 2 == 0 else dark)
 				seat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
