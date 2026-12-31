@@ -17,16 +17,41 @@ func _ready() -> void:
 	call_deferred("_build_showcase")
 
 func _build_showcase() -> void:
+	# Keep the hero mechs close enough to be clearly visible from the opening camera.
 	var anchors: Array[Vector3] = [
-		Vector3(-18.0, 0.0, -42.0),
-		Vector3(18.0, 0.0, -112.0),
-		Vector3(-19.0, 0.0, -188.0)
+		Vector3(-14.0, 0.0, -24.0),
+		Vector3(14.0, 0.0, -50.0),
+		Vector3(-14.0, 0.0, -82.0)
 	]
 	for i in range(anchors.size()):
 		var robot := _make_robot(i)
 		robot.position = anchors[i]
 		robot.rotation.y = 0.18 if i % 2 == 0 else PI - 0.18
 		add_child(robot)
+	_build_vehicle_displays()
+
+func _build_vehicle_displays() -> void:
+	var game := get_parent()
+	if game == null:
+		return
+	# Static showcase vehicles make the two non-car classes unmistakable in the opening scene.
+	var bike_display := Node3D.new()
+	bike_display.name = "JOPAN_SUPERBIKE_SHOWCASE"
+	bike_display.position = Vector3(14.0, 0.0, -28.0)
+	bike_display.rotation.y = PI
+	bike_display.scale = Vector3(1.18, 1.18, 1.18)
+	add_child(bike_display)
+	if game.has_method("_add_motorcycle_model"):
+		game.call("_add_motorcycle_model", bike_display, Color(0.92, 0.035, 0.07), false)
+
+	var aircraft_display := Node3D.new()
+	aircraft_display.name = "JOPAN_AIR_RACER_SHOWCASE"
+	aircraft_display.position = Vector3(-18.0, 8.5, -64.0)
+	aircraft_display.rotation.y = PI
+	aircraft_display.scale = Vector3(1.22, 1.22, 1.22)
+	add_child(aircraft_display)
+	if game.has_method("_add_aircraft_model"):
+		game.call("_add_aircraft_model", aircraft_display, Color(0.02, 0.48, 0.98), false)
 
 func _make_robot(index: int) -> Node3D:
 	var root := Node3D.new()
@@ -75,7 +100,37 @@ func _make_robot(index: int) -> Node3D:
 
 	# Small shoulder identity plate.
 	_add_box(root, Vector3(0.72, 0.14, 0.08), Vector3(0.0, 4.62, -0.52), accent)
+
+	# Sculpted hero details: illuminated chest reactor, layered shoulder fins and shin armor.
+	var reactor := _add_ellipsoid(root, Vector3(0.34, 0.34, 0.13), Vector3(0.0, 3.72, -0.55), accent)
+	reactor.name = "JopanEnergyCore"
+	for side in [-1.0, 1.0]:
+		var shoulder_fin := _add_box(root, Vector3(0.22, 0.16, 1.18), Vector3(side * 1.52, 4.55, 0.08), accent)
+		shoulder_fin.rotation.z = side * -0.20
+		var forearm_edge := _add_box(root, Vector3(0.10, 0.62, 0.72), Vector3(side * 1.78, 2.62, -0.34), dark)
+		forearm_edge.rotation.z = side * 0.10
+		_add_box(root, Vector3(0.16, 0.82, 0.12), Vector3(side * 0.55, 1.62, -0.88), accent)
+		_add_box(root, Vector3(0.16, 0.54, 0.12), Vector3(side * 0.55, 0.70, -0.48), accent)
+	# Twin glowing back thrusters and a heavier silhouette from the front.
+	for side in [-1.0, 1.0]:
+		var thruster := _add_ellipsoid(root, Vector3(0.22, 0.34, 0.16), Vector3(side * 0.62, 3.42, 0.92), accent)
+		thruster.name = "MechBackThruster"
 	return root
+
+func _add_ellipsoid(parent: Node3D, dimensions: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 20
+	mesh.rings = 12
+	mesh_instance.mesh = mesh
+	mesh_instance.scale = dimensions * 2.0
+	mesh_instance.position = position
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mesh_instance)
+	return mesh_instance
 
 func _material(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
