@@ -865,7 +865,45 @@ func _add_aircraft_model(parent: Node3D, paint_color: Color, player_vehicle: boo
 
 
 func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
-	# Layered procedural supercar body: low nose, sculpted shoulders, canopy and aero kit.
+	# Use the licensed, textured GT glTF asset instead of constructing the car from boxes.
+	var imported_scene := load("res://assets/jopan_gt_race_car.glb") as PackedScene
+	if imported_scene != null:
+		var imported_car := imported_scene.instantiate() as Node3D
+		if imported_car != null:
+			imported_car.name = "JOPAN_Realistic_GT"
+			# The source model faces +Z; this game's racing direction is -Z.
+			imported_car.rotation.y = PI
+			imported_car.scale = Vector3.ONE
+			parent.add_child(imported_car)
+			var body_mesh := imported_car.find_child("Body", true, false) as MeshInstance3D
+			if body_mesh != null and body_color != Color.WHITE:
+				for surface_index in range(body_mesh.mesh.get_surface_count()):
+					var source_material := body_mesh.get_active_material(surface_index) as StandardMaterial3D
+					if source_material != null:
+						var tinted_material := source_material.duplicate() as StandardMaterial3D
+						tinted_material.albedo_color = body_color
+						body_mesh.set_surface_override_material(surface_index, tinted_material)
+			if player_car:
+				# The model has separate front steering pivots and rear wheel nodes.
+				for wheel_name in ["FrontLeftSteer", "FrontRightSteer", "RearLeftWheel", "RearRightWheel"]:
+					var wheel_node := imported_car.find_child(wheel_name, true, false) as Node3D
+					if wheel_node != null:
+						wheel_assemblies.append(wheel_node)
+				# Functional brake glow, placed at the rear of the imported body.
+				var brake_material := _make_material(Color(0.42, 0.012, 0.018), 0.18, 0.22)
+				brake_material.emission_enabled = true
+				brake_material.emission = Color(1.0, 0.015, 0.025)
+				brake_material.emission_energy_multiplier = 0.65
+				for side in [-1.0, 1.0]:
+					var brake_light := _add_box(imported_car, Vector3(0.42, 0.075, 0.035), Vector3(side * 0.55, 0.57, 1.62), brake_material)
+					brake_lights.append(brake_light)
+			return
+	# Fallback remains available if the downloadable asset is unavailable.
+	_add_procedural_car_model(parent, body_color, player_car)
+
+
+func _add_procedural_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
+	# Fallback procedural body; normal builds use the textured GLB above.
 	var body_mat := _make_material(body_color, 0.78, 0.19)
 	var dark_mat := _make_material(Color(0.012, 0.022, 0.032), 0.48, 0.28)
 	var carbon_mat := _make_material(Color(0.025, 0.035, 0.045), 0.62, 0.3)
@@ -1744,6 +1782,19 @@ func _buy_or_select_car(car_index: int) -> void:
 func _apply_selected_car_model() -> void:
 	if car_visual == null:
 		return
+	if ResourceLoader.exists("res://assets/jopan_gt_race_car.glb"):
+		if car_style_details != null and is_instance_valid(car_style_details):
+			car_style_details.queue_free()
+		car_style_details = null
+		match selected_car:
+			1:
+				car_visual.scale = Vector3(1.04, 1.04, 1.0)
+			2:
+				car_visual.scale = Vector3(1.03, 0.98, 1.08)
+			_:
+				car_visual.scale = Vector3.ONE
+		_apply_car_paint()
+		return
 	if car_style_details != null and is_instance_valid(car_style_details):
 		car_style_details.queue_free()
 	car_style_details = Node3D.new()
@@ -1779,8 +1830,20 @@ func _select_car_paint(paint_index: int) -> void:
 	_update_garage_balance()
 
 func _apply_car_paint() -> void:
-	if car_visual != null and mat_car != null:
-		mat_car.albedo_color = CAR_PAINTS[clampi(selected_paint, 0, CAR_PAINTS.size() - 1)]
+	if car_visual == null:
+		return
+	var selected_color: Color = CAR_PAINTS[clampi(selected_paint, 0, CAR_PAINTS.size() - 1)]
+	if mat_car != null:
+		mat_car.albedo_color = selected_color
+	# Preserve the imported car's embedded textures while tinting its painted body.
+	var imported_body := car_visual.find_child("Body", true, false) as MeshInstance3D
+	if imported_body != null and imported_body.mesh != null:
+		for surface_index in range(imported_body.mesh.get_surface_count()):
+			var source_material := imported_body.get_active_material(surface_index) as StandardMaterial3D
+			if source_material != null:
+				var paint_material := source_material.duplicate() as StandardMaterial3D
+				paint_material.albedo_color = selected_color
+				imported_body.set_surface_override_material(surface_index, paint_material)
 
 func _update_garage_balance() -> void:
 	if garage_overlay == null:
