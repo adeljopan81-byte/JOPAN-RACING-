@@ -10,6 +10,23 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
+      - name: Download free CC0 realistic GT vehicle model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets
+          curl --fail --location --retry 3 --retry-all-errors --max-time 120 \
+            "https://mint.gg/api/moving-packs/free/gt-race-car" \
+            -o assets/jopan_gt_race_car.glb
+          python - <<'PY'
+          from pathlib import Path
+          asset = Path("assets/jopan_gt_race_car.glb").read_bytes()
+          if asset[:4] != b"glTF" or len(asset) < 1_000_000:
+              raise SystemExit("Downloaded vehicle is not a valid full-size GLB")
+          print(f"Verified GT GLB: {len(asset):,} bytes")
+          PY
+          sha256sum assets/jopan_gt_race_car.glb
+
       - name: Checkout
         uses: actions/checkout@v4
 
