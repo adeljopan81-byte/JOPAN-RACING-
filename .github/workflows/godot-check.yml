@@ -1,3 +1,17 @@
+name: Godot project check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Download free CC0 realistic GT vehicle model
         shell: bash
@@ -16,20 +30,6 @@
           PY
           sha256sum assets/jopan_gt_race_car.glb
 
-name: Godot project check
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
 
       - name: Install Godot 4.6
         uses: chickensoft-games/setup-godot@v2
