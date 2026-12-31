@@ -52,6 +52,9 @@ var flight_altitude: float = 3.0
 var climb_button: Button
 var dive_button: Button
 var drifting: bool = false
+# Smoothed steering and yaw inertia, adapted for JOPAN's CharacterBody controller.
+var steering_smoothed: float = 0.0
+var drift_yaw: float = 0.0
 var rivals: Array[Node3D] = []
 var rival_speeds: Array[float] = []
 var rival_lane_targets: Array[float] = []
@@ -2172,41 +2175,55 @@ func _physics_process(delta: float) -> void:
 	if touch_right:
 		steering_input += 1.0
 	steering_input = clampf(steering_input, -1.0, 1.0)
-	# Speed-sensitive lateral grip: the car needs more room to change direction at high speed.
+
+	# Adapted from the MIT-licensed Kenney Starter Kit Racing handling approach:
+	# speed-sensitive grip, wheel response and a controllable loose drift state.
+	var steering_response := 5.2 if drifting else 8.5
+	steering_smoothed = lerpf(steering_smoothed, steering_input, 1.0 - exp(-steering_response * delta))
 	var damage_handling_factor := _get_upgraded_handling() * (1.0 - car_damage * 0.002)
-	var normal_lateral_speed := (4.5 + speed_mps * 0.095) * damage_handling_factor
-	var drift_lateral_speed := 5.5 + speed_mps * 0.15
+	var speed_ratio := clampf(speed_mps / 72.0, 0.0, 1.0)
+	var normal_lateral_speed := (3.4 + speed_mps * 0.105) * damage_handling_factor
+	var drift_lateral_speed := 3.0 + speed_mps * 0.19
 	if vehicle_class == 2:
-		# A superbike has a tighter steering envelope and smoother lateral grip than a car.
-		normal_lateral_speed = (3.8 + speed_mps * 0.078) * damage_handling_factor
-		drift_lateral_speed = 4.2 + speed_mps * 0.105
-	var lateral_target := steering_input * (drift_lateral_speed if drifting else normal_lateral_speed)
-	var lateral_grip := (3.2 + speed_mps * 0.025) if drifting else (8.0 + speed_mps * 0.07)
+		# Motorcycle steering is narrower; the rider leans into the turn.
+		normal_lateral_speed = (3.0 + speed_mps * 0.082) * damage_handling_factor
+		drift_lateral_speed = 2.6 + speed_mps * 0.13
+	var lateral_target := steering_smoothed * (drift_lateral_speed if drifting else normal_lateral_speed)
+	var normal_grip := 6.0 + speed_mps * 0.085
+	var drift_grip := 1.8 + speed_mps * 0.032
 	if vehicle_class == 2:
-		lateral_grip = (4.0 + speed_mps * 0.025) if drifting else (9.5 + speed_mps * 0.055)
+		normal_grip *= 1.12
+		drift_grip *= 1.08
+	var lateral_grip := drift_grip if drifting else normal_grip
+	# Retain lateral momentum during a drift instead of snapping instantly to the new lane.
 	car.velocity.x = move_toward(car.velocity.x, lateral_target, lateral_grip * delta)
 	if drifting:
-		# Handbrake drift trades a little speed for a wider, looser slide.
-		speed_mps = maxf(speed_mps - 2.2 * delta, 12.0)
+		speed_mps = maxf(speed_mps - (2.0 + speed_ratio * 1.4) * delta, 12.0)
 	car.velocity.z = -speed_mps
 	car.move_and_slide()
-	# Rotate complete wheel assemblies with vehicle speed; front wheels also steer.
+
+	# Wheel rotation and front-wheel steering follow the vehicle's actual speed.
 	for wheel_index in range(wheel_assemblies.size()):
 		var wheel_mount := wheel_assemblies[wheel_index]
 		wheel_mount.rotate_object_local(Vector3.RIGHT, speed_mps * delta / 0.43)
 		var is_front_wheel := wheel_index % 4 < 2
-		var steer_angle := -steering_input * 0.22 if is_front_wheel else 0.0
-		wheel_mount.rotation.y = lerpf(wheel_mount.rotation.y, steer_angle, 8.0 * delta)
+		var steer_angle := -steering_smoothed * (0.19 + speed_ratio * 0.035) if is_front_wheel else 0.0
+		wheel_mount.rotation.y = lerpf(wheel_mount.rotation.y, steer_angle, 9.0 * delta)
+
 	var edge_limit := 8.6
 	if absf(car.position.x) > edge_limit:
 		car.position.x = clampf(car.position.x, -edge_limit, edge_limit)
 		car.velocity.x *= -0.22
 		speed_mps = maxf(speed_mps - 8.0 * delta, 0.0)
-	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.32, 0.32)
-	var body_roll := -steering_input * (0.16 if drifting else 0.10)
+
+	# Tire slip drives body yaw; steering response is softened as speed rises.
+	var slip_angle := clampf(car.velocity.x / maxf(speed_mps, 8.0), -0.42, 0.42)
+	var yaw_target := -steering_smoothed * (0.075 + speed_ratio * 0.045) - slip_angle * (0.72 if drifting else 0.24)
+	drift_yaw = lerp_angle(drift_yaw, yaw_target, (3.8 if drifting else 7.0) * delta)
+	var body_roll := -steering_smoothed * (0.13 if drifting else 0.075)
 	if vehicle_class == 2:
-		body_roll = _get_motorcycle_lean(steering_input, speed_mps)
-	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll, 6.5 * delta)
+		body_roll = _get_motorcycle_lean(steering_smoothed, speed_mps)
+	car_visual.rotation.z = lerpf(car_visual.rotation.z, body_roll, 7.0 * delta)
 	var flight_pitch_input := _update_flight_altitude(delta)
 	var aircraft_pitch := -0.10 - flight_pitch_input * 0.12 if (Input.is_action_pressed("accelerate") or touch_accel or flight_pitch_input > 0.0) else 0.035 - flight_pitch_input * 0.12
 	car_visual.rotation.x = lerpf(car_visual.rotation.x, aircraft_pitch if vehicle_class == 3 else 0.0, 3.0 * delta)
@@ -2214,8 +2231,7 @@ func _physics_process(delta: float) -> void:
 		car.position.y = move_toward(car.position.y, flight_altitude + sin(Time.get_ticks_msec() * 0.0018) * 0.12, 4.0 * delta)
 	else:
 		car.position.y = move_toward(car.position.y, 0.42, 4.0 * delta)
-	var body_yaw := -steering_input * (0.12 if drifting else 0.055) - slip_angle * (0.65 if drifting else 0.22)
-	car_visual.rotation.y = lerpf(car_visual.rotation.y, body_yaw, 5.5 * delta)
+	car_visual.rotation.y = lerpf(car_visual.rotation.y, drift_yaw, 6.0 * delta)
 	_update_rivals(delta)
 	_check_rival_collisions(delta)
 	collision_flash_time = maxf(collision_flash_time - delta, 0.0)
