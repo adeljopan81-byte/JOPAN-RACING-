@@ -579,10 +579,11 @@ func _toggle_robot_form() -> void:
 	car_visual.visible = not robot_mode
 	robot_visual.visible = robot_mode
 	if transform_button != null:
-		transform_button.text = "🏎 RETURN TO CAR" if robot_mode else "🤖 TRANSFORM"
-		transform_button.add_theme_color_override("font_color", Color(0.0, 0.88, 1.0) if robot_mode else Color(0.94, 0.98, 1.0))
-	status_label.text = "JOPAN MECH FORM ACTIVATED" if robot_mode else "RACING VEHICLE FORM RESTORED"
-	status_label.add_theme_color_override("font_color", Color(0.0, 0.88, 1.0) if robot_mode else Color(0.25, 1.0, 0.62))
+		transform_button.text = "🏎 RETURN TO CAR" if robot_mode else "🤖 TRANSFORM TO ROBOT"
+		transform_button.add_theme_color_override("font_color", Color(0.0, 0.95, 1.0) if robot_mode else Color.WHITE)
+	if status_label != null:
+		status_label.text = "JOPAN MECH FORM ACTIVATED" if robot_mode else "RACING VEHICLE FORM RESTORED"
+		status_label.add_theme_color_override("font_color", Color(0.0, 0.88, 1.0) if robot_mode else Color(0.25, 1.0, 0.62))
 
 func _add_formula_one_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
 	# Original lightweight open-wheel single-seater silhouette for Formula racing.
@@ -667,6 +668,15 @@ func _update_flight_controls() -> void:
 		touch_descend = false
 
 func _toggle_race_mode() -> void:
+	# Switching vehicle classes always returns from mech mode to the selected vehicle.
+	if robot_mode:
+		robot_mode = false
+		if robot_visual != null and is_instance_valid(robot_visual):
+			robot_visual.visible = false
+		if car_visual != null:
+			car_visual.visible = true
+		if transform_button != null:
+			transform_button.text = "🤖 TRANSFORM TO ROBOT"
 	vehicle_class = (vehicle_class + 1) % 4
 	formula_one_mode = vehicle_class == 1
 	var class_names: Array[String] = ["🏎  SUPERCAR GT", "🏁  FORMULA 1", "🏍  SUPERBIKE", "✈  AIR RACE"]
@@ -987,6 +997,27 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 		underglow_material.emission = Color(0.0, 0.48, 0.9)
 		underglow_material.emission_energy_multiplier = 1.15
 		_add_box(parent, Vector3(1.48, 0.035, 2.65), Vector3(0, 0.34, 0.0), underglow_material)
+		# Precision GT detailing: layered hood vents, side gills, brake hardware and rear diffuser.
+		for side in [-1.0, 1.0]:
+			for vent_index in range(4):
+				var vent := _add_box(parent, Vector3(0.035, 0.025, 0.34), Vector3(side * (0.48 + float(vent_index) * 0.055), 1.035, -1.34 + float(vent_index) * 0.09), carbon_mat)
+				vent.rotation.y = side * -0.12
+			for gill_index in range(3):
+				var gill := _add_box(parent, Vector3(0.035, 0.045, 0.28), Vector3(side * 1.075, 0.83, 0.55 + float(gill_index) * 0.18), trim_mat)
+				gill.rotation.x = -0.12
+			var brake_disc := MeshInstance3D.new()
+			var disc_mesh := CylinderMesh.new()
+			disc_mesh.top_radius = 0.25
+			disc_mesh.bottom_radius = 0.25
+			disc_mesh.height = 0.035
+			brake_disc.mesh = disc_mesh
+			brake_disc.material_override = _make_material(Color(0.34, 0.39, 0.44), 0.88, 0.3)
+			brake_disc.rotation_degrees.z = 90.0
+			brake_disc.position = Vector3(side * 1.17, 0.42, -1.34)
+			parent.add_child(brake_disc)
+		_add_box(parent, Vector3(0.12, 0.12, 0.58), Vector3(0.0, 0.55, 2.22), carbon_mat)
+		_add_box(parent, Vector3(0.08, 0.08, 0.34), Vector3(-0.18, 0.94, -1.78), trim_mat)
+		_add_box(parent, Vector3(0.08, 0.08, 0.34), Vector3(0.18, 0.94, -1.78), trim_mat)
 
 func _set_brake_lights(active: bool) -> void:
 	for light in brake_lights:
@@ -1172,6 +1203,8 @@ func _update_start_lights() -> void:
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	layer.name = "JopanRaceHUD"
+	layer.layer = 25
 	add_child(layer)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1224,24 +1257,25 @@ func _build_hud() -> void:
 
 	transform_button = Button.new()
 	transform_button.text = "🤖 TRANSFORM"
-	transform_button.position = Vector2(-286, 74)
-	transform_button.size = Vector2(258, 44)
-	transform_button.anchor_left = 1.0
-	transform_button.anchor_right = 1.0
-	transform_button.add_theme_font_size_override("font_size", 15)
-	transform_button.focus_mode = Control.FOCUS_NONE
+	transform_button.position = Vector2(-126, -344)
+	transform_button.size = Vector2(252, 56)
+	transform_button.anchor_left = 0.5
+	transform_button.anchor_right = 0.5
+	transform_button.anchor_top = 1.0
+	transform_button.anchor_bottom = 1.0
+	_style_hud_action_button(transform_button, true)
 	root.add_child(transform_button)
 	transform_button.pressed.connect(_toggle_robot_form)
 
 	hud_vehicle_button = Button.new()
 	hud_vehicle_button.text = "🏎  SUPERCAR GT  •  CHANGE CLASS"
-	hud_vehicle_button.position = Vector2(-286, 126)
-	hud_vehicle_button.size = Vector2(258, 42)
-	hud_vehicle_button.anchor_left = 1.0
-	hud_vehicle_button.anchor_right = 1.0
-	hud_vehicle_button.add_theme_font_size_override("font_size", 13)
-	hud_vehicle_button.focus_mode = Control.FOCUS_NONE
-	hud_vehicle_button.add_theme_color_override("font_color", Color(0.0, 0.88, 1.0))
+	hud_vehicle_button.position = Vector2(-126, -280)
+	hud_vehicle_button.size = Vector2(252, 50)
+	hud_vehicle_button.anchor_left = 0.5
+	hud_vehicle_button.anchor_right = 0.5
+	hud_vehicle_button.anchor_top = 1.0
+	hud_vehicle_button.anchor_bottom = 1.0
+	_style_hud_action_button(hud_vehicle_button, false)
 	root.add_child(hud_vehicle_button)
 	hud_vehicle_button.pressed.connect(_toggle_race_mode)
 
@@ -1308,6 +1342,30 @@ func _build_hud() -> void:
 	hint.size = Vector2(340, 22)
 	root.add_child(hint)
 	_build_pause_overlay(root)
+
+func _style_hud_action_button(button: Button, primary: bool) -> void:
+	button.add_theme_font_size_override("font_size", 16 if primary else 14)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.z_index = 12
+	button.custom_minimum_size = Vector2(252.0, 50.0)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.72, 0.015, 0.055, 0.98) if primary else Color(0.008, 0.12, 0.20, 0.98)
+	normal.border_color = Color(1.0, 0.28, 0.30, 1.0) if primary else Color(0.0, 0.78, 1.0, 1.0)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(15)
+	normal.content_margin_left = 12.0
+	normal.content_margin_right = 12.0
+	normal.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	normal.shadow_size = 8
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.94, 0.025, 0.075, 1.0) if primary else Color(0.015, 0.22, 0.34, 1.0)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
 
 func _build_pause_overlay(root: Control) -> void:
 	pause_overlay = Control.new()
