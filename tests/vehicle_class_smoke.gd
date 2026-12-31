@@ -20,7 +20,22 @@ func _run_vehicle_class_test() -> void:
 			_fail("Vehicle class index mismatch at %d." % class_index)
 			return
 		var model: Node = game.car_visual.get_node_or_null("VehicleModel")
-		if model == null or model.get_child_count() < 8:
+		if model == null:
+			_fail("Vehicle model %d was not created." % class_index)
+			return
+		if class_index == 0:
+			var realistic_car: Node3D = model.get_node_or_null("JOPAN_Realistic_GT") as Node3D
+			if realistic_car == null or realistic_car.find_child("Body", true, false) == null:
+				_fail("GT class did not load the textured realistic GLB body.")
+				return
+			for wheel_name in ["FrontLeftSteer", "FrontRightSteer", "RearLeftWheel", "RearRightWheel"]:
+				if realistic_car.find_child(wheel_name, true, false) == null:
+					_fail("Realistic GT model is missing wheel node: " + wheel_name)
+					return
+			if game.wheel_assemblies.size() != 4:
+				_fail("Realistic GT wheels were not registered for steering and rotation.")
+				return
+		elif model.get_child_count() < 8:
 			_fail("Vehicle model %d did not build enough visible parts." % class_index)
 			return
 		if absf(game._get_vehicle_speed_multiplier() - expected_multipliers[class_index]) > 0.001:
