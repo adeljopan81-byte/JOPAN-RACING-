@@ -29,6 +29,7 @@ func _initialize_presentation() -> void:
 	_build_headlight_rig()
 	_build_street_lights()
 	_build_wet_road_glints()
+	_build_drift_arena_details()
 	_build_menu()
 	if game.get("main_menu_overlay") != null:
 		game.main_menu_overlay.visible = false
@@ -100,6 +101,7 @@ func _build_wet_road_glints() -> void:
 		root.add_child(streak)
 
 func _process(_delta: float) -> void:
+	_update_drift_camera(_delta)
 	if game == null or menu_root == null:
 		return
 	var original_menu_open: bool = game.get("main_menu_overlay") != null and game.main_menu_overlay.visible
@@ -471,3 +473,99 @@ func _add_box(parent: Node3D, dimensions: Vector3, position: Vector3, material: 
 	instance.material_override = material
 	parent.add_child(instance)
 	return instance
+
+
+# Drift Max Pro-inspired visual pass: trackside drift arena, premium lighting and speed camera.
+func _build_drift_arena_details() -> void:
+	var root: Node3D = game.get("race_environment_root")
+	if root == null:
+		return
+	var dark := _material(Color(0.018, 0.025, 0.038), 0.68, 0.32)
+	var concrete := _material(Color(0.16, 0.19, 0.23), 0.12, 0.88)
+	var red := _material(Color(0.92, 0.025, 0.045), 0.35, 0.24)
+	var white := _material(Color(0.88, 0.91, 0.95), 0.18, 0.34)
+	var cyan := _material(Color(0.02, 0.66, 0.95), 0.38, 0.2)
+	cyan.emission_enabled = true
+	cyan.emission = Color(0.0, 0.42, 1.0)
+	cyan.emission_energy_multiplier = 1.35
+	var amber := _material(Color(1.0, 0.36, 0.055), 0.28, 0.25)
+	amber.emission_enabled = true
+	amber.emission = Color(1.0, 0.16, 0.025)
+	amber.emission_energy_multiplier = 1.2
+
+	# Trackside concrete walls with alternating motorsport panels.
+	for side in [-1.0, 1.0]:
+		for segment in range(24):
+			var z := -float(segment) * 23.0 - 12.0
+			var panel := _add_box(root, Vector3(0.12, 1.08, 9.5), Vector3(side * 11.86, 0.43, z), red if segment % 2 == 0 else white)
+			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var top := _add_box(root, Vector3(0.18, 0.12, 9.5), Vector3(side * 11.86, 1.02, z), dark)
+			top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Illuminated drift-zone gantries and sponsor-style panels (original JOPAN branding).
+	for gate_index in range(4):
+		var z := -float(gate_index) * 128.0 - 46.0
+		var frame := _add_box(root, Vector3(0.22, 7.0, 0.22), Vector3(-10.2, 3.45, z), dark)
+		var frame_r := _add_box(root, Vector3(0.22, 7.0, 0.22), Vector3(10.2, 3.45, z), dark)
+		var beam := _add_box(root, Vector3(20.6, 0.32, 0.35), Vector3(0.0, 6.8, z), dark)
+		frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		frame_r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for side in [-1.0, 1.0]:
+			var beacon := _add_box(root, Vector3(0.65, 0.22, 0.55), Vector3(side * 9.65, 6.55, z), cyan if gate_index % 2 == 0 else amber)
+			beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sign := _add_box(root, Vector3(4.8, 0.72, 0.18), Vector3(0.0, 6.05, z - 0.22), dark)
+		sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var logo_bar := _add_box(root, Vector3(3.2, 0.075, 0.22), Vector3(0.0, 6.05, z - 0.34), red)
+		logo_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Compact grandstands and floodlights give the course a real drift-event atmosphere.
+	for side in [-1.0, 1.0]:
+		for stand_index in range(5):
+			var z := -float(stand_index) * 92.0 - 62.0
+			var x := side * 18.0
+			for tier in range(4):
+				var seat := _add_box(root, Vector3(5.4, 0.42, 15.0), Vector3(x, 1.0 + float(tier) * 0.72, z + float(tier) * 1.8), concrete if tier % 2 == 0 else dark)
+				seat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var canopy := _add_box(root, Vector3(6.2, 0.18, 16.0), Vector3(x, 4.35, z + 2.2), red if stand_index % 2 == 0 else dark)
+			canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var pole := _add_box(root, Vector3(0.18, 9.0, 0.18), Vector3(side * 14.4, 4.5, z - 8.0), dark)
+			pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var lamp := _add_box(root, Vector3(1.3, 0.22, 0.8), Vector3(side * 14.4, 8.95, z - 8.0), white)
+			lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Rubber skid strips on the racing surface add layered drift texture without heavy decals.
+	var rubber := _material(Color(0.012, 0.015, 0.021, 0.52), 0.0, 0.98)
+	rubber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 311226
+	for mark_index in range(72):
+		var mark := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(rng.randf_range(0.08, 0.18), rng.randf_range(2.8, 8.5))
+		mark.mesh = plane
+		mark.material_override = rubber
+		mark.position = Vector3(rng.randf_range(-8.4, 8.4), 0.012, -rng.randf_range(8.0, 535.0))
+		mark.rotation.y = rng.randf_range(-0.28, 0.28)
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mark)
+
+	# Red/cyan light strips create a premium arcade drift presentation.
+	for side in [-1.0, 1.0]:
+		var strip := _add_box(root, Vector3(0.075, 0.08, 555.0), Vector3(side * 10.55, 0.10, -270.0), cyan if side < 0.0 else red)
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _update_drift_camera(delta: float) -> void:
+	if game == null or not is_instance_valid(game):
+		return
+	var cam: Camera3D = game.get("camera")
+	var vehicle: CharacterBody3D = game.get("car")
+	if cam == null or vehicle == null or not is_instance_valid(cam) or not is_instance_valid(vehicle):
+		return
+	var speed := float(game.get("speed_mps"))
+	var drift_active := bool(game.get("drifting"))
+	var speed_ratio := clampf(speed / 72.0, 0.0, 1.0)
+	var target_fov := 76.0 + speed_ratio * 8.0 + (3.0 if drift_active else 0.0)
+	cam.fov = lerpf(cam.fov, target_fov, clampf(delta * 2.8, 0.0, 1.0))
+	var yaw_roll := clampf(-vehicle.rotation.y * 9.0, -5.0, 5.0) if drift_active else 0.0
+	cam.rotation_degrees.z = lerpf(cam.rotation_degrees.z, yaw_roll, clampf(delta * 3.5, 0.0, 1.0))
