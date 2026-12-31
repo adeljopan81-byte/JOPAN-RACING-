@@ -32,6 +32,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Inspect free CC0 GT model download response
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/jopan-asset-probe
+          curl -L -sS --max-time 45 -D /tmp/jopan-asset-probe/headers.txt \
+            "https://mint.gg/api/moving-packs/free/gt-race-car" \
+            -o /tmp/jopan-asset-probe/response.bin || true
+          echo "=== RESPONSE HEADERS ==="
+          sed -n '1,30p' /tmp/jopan-asset-probe/headers.txt || true
+          echo "=== RESPONSE FILE ==="
+          file /tmp/jopan-asset-probe/response.bin || true
+          echo "=== RESPONSE SIZE ==="
+          wc -c /tmp/jopan-asset-probe/response.bin || true
+          echo "=== RESPONSE PREVIEW ==="
+          head -c 1200 /tmp/jopan-asset-probe/response.bin || true
+          echo
+
       - name: Set up Godot 4.6.1 and Web export templates
         uses: chickensoft-games/setup-godot@v2
         with:
