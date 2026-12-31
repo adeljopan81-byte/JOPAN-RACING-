@@ -32,23 +32,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inspect free CC0 GT model download response
+      - name: Download free CC0 realistic GT vehicle model
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/jopan-asset-probe
-          curl -L -sS --max-time 45 -D /tmp/jopan-asset-probe/headers.txt \
+          mkdir -p assets
+          curl --fail --location --retry 3 --retry-all-errors --max-time 120 \
             "https://mint.gg/api/moving-packs/free/gt-race-car" \
-            -o /tmp/jopan-asset-probe/response.bin || true
-          echo "=== RESPONSE HEADERS ==="
-          sed -n '1,30p' /tmp/jopan-asset-probe/headers.txt || true
-          echo "=== RESPONSE FILE ==="
-          file /tmp/jopan-asset-probe/response.bin || true
-          echo "=== RESPONSE SIZE ==="
-          wc -c /tmp/jopan-asset-probe/response.bin || true
-          echo "=== RESPONSE PREVIEW ==="
-          head -c 1200 /tmp/jopan-asset-probe/response.bin || true
-          echo
+            -o assets/jopan_gt_race_car.glb
+          python - <<'PY'
+          from pathlib import Path
+          asset = Path("assets/jopan_gt_race_car.glb").read_bytes()
+          if asset[:4] != b"glTF" or len(asset) < 1_000_000:
+              raise SystemExit("Downloaded vehicle is not a valid full-size GLB")
+          print(f"Verified GT GLB: {len(asset):,} bytes")
+          PY
+          sha256sum assets/jopan_gt_race_car.glb
 
       - name: Set up Godot 4.6.1 and Web export templates
         uses: chickensoft-games/setup-godot@v2
