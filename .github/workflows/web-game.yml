@@ -48,6 +48,21 @@ jobs:
           print(f"Verified GT GLB: {len(asset):,} bytes")
           PY
           sha256sum assets/jopan_gt_race_car.glb
+          curl --fail --location --retry 3 --retry-all-errors --max-time 120 \
+            "https://mint.gg/api/moving-packs/free/formula-race-car" \
+            -o assets/jopan_formula_race_car.glb
+          python - <<'PY'
+          import json, struct
+          from pathlib import Path
+          asset = Path("assets/jopan_formula_race_car.glb").read_bytes()
+          if asset[:4] != b"glTF" or len(asset) < 1_000_000:
+              raise SystemExit("Downloaded Formula model is not a valid full-size GLB")
+          json_length = struct.unpack_from("<I", asset, 12)[0]
+          document = json.loads(asset[20:20 + json_length])
+          print(f"Verified Formula GLB: {len(asset):,} bytes")
+          print("Formula GLB nodes:", [node.get("name", "") for node in document.get("nodes", [])])
+          PY
+          sha256sum assets/jopan_formula_race_car.glb
 
       - name: Set up Godot 4.6.1 and Web export templates
         uses: chickensoft-games/setup-godot@v2
