@@ -77,6 +77,7 @@ var selected_race_event: int = 0
 var formula_one_mode: bool = false
 var vehicle_class: int = 0 # 0 GT, 1 Formula 1, 2 superbike, 3 aircraft
 var race_mode_button: Button
+var hud_vehicle_button: Button
 var race_environment_root: Node3D
 var world_environment: WorldEnvironment
 var world_sky_material: ProceduralSkyMaterial
@@ -534,6 +535,17 @@ func _build_player() -> void:
 	camera_rig.add_child(camera)
 
 func _build_player_robot() -> void:
+	var showcase := get_node_or_null("RobotShowcase")
+	if showcase != null and showcase.has_method("_make_robot"):
+		var detailed_robot = showcase.call("_make_robot", 0)
+		if detailed_robot is Node3D:
+			robot_visual = detailed_robot as Node3D
+			robot_visual.name = "PlayerMechForm"
+			robot_visual.scale = Vector3(0.76, 0.76, 0.76)
+			robot_visual.position = Vector3(0.0, -0.12, 0.0)
+			robot_visual.visible = false
+			car.add_child(robot_visual)
+			return
 	robot_visual = Node3D.new()
 	robot_visual.name = "PlayerMechForm"
 	robot_visual.visible = false
@@ -661,6 +673,9 @@ func _toggle_race_mode() -> void:
 	if race_mode_button != null:
 		race_mode_button.text = class_names[vehicle_class] + "  •  TAP TO CHANGE"
 		race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.0, 0.88, 1.0))
+	if hud_vehicle_button != null:
+		hud_vehicle_button.text = class_names[vehicle_class] + "  •  CHANGE CLASS"
+		hud_vehicle_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.0, 0.88, 1.0))
 	_rebuild_vehicle_models_for_mode()
 	_update_flight_controls()
 	if status_label != null:
@@ -673,6 +688,7 @@ func _rebuild_vehicle_models_for_mode() -> void:
 		if old_model != null:
 			car_visual.remove_child(old_model)
 			old_model.free()
+		wheel_assemblies.clear()
 		var model := Node3D.new()
 		model.name = "VehicleModel"
 		car_visual.add_child(model)
@@ -1216,6 +1232,18 @@ func _build_hud() -> void:
 	transform_button.focus_mode = Control.FOCUS_NONE
 	root.add_child(transform_button)
 	transform_button.pressed.connect(_toggle_robot_form)
+
+	hud_vehicle_button = Button.new()
+	hud_vehicle_button.text = "🏎  SUPERCAR GT  •  CHANGE CLASS"
+	hud_vehicle_button.position = Vector2(-286, 126)
+	hud_vehicle_button.size = Vector2(258, 42)
+	hud_vehicle_button.anchor_left = 1.0
+	hud_vehicle_button.anchor_right = 1.0
+	hud_vehicle_button.add_theme_font_size_override("font_size", 13)
+	hud_vehicle_button.focus_mode = Control.FOCUS_NONE
+	hud_vehicle_button.add_theme_color_override("font_color", Color(0.0, 0.88, 1.0))
+	root.add_child(hud_vehicle_button)
+	hud_vehicle_button.pressed.connect(_toggle_race_mode)
 
 	_add_touch_button(root, "◀", Vector2(24, -112), Vector2(96, 88), "left")
 	_add_touch_button(root, "▶", Vector2(132, -112), Vector2(96, 88), "right")
