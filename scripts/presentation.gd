@@ -135,19 +135,25 @@ func _apply_night_race_look() -> void:
 		game.world_sky_material.ground_horizon_color = Color(0.22, 0.12, 0.18)
 	if game.get("world_environment") != null and game.world_environment.environment != null:
 		var env: Environment = game.world_environment.environment
-		env.ambient_light_color = Color(0.32, 0.36, 0.58)
-		env.ambient_light_energy = 0.72
+		env.ambient_light_color = Color(0.34, 0.39, 0.62)
+		env.ambient_light_energy = 0.82
 		env.fog_enabled = true
-		env.fog_light_color = Color(0.34, 0.20, 0.30)
-		env.fog_density = 0.0024
+		env.fog_light_color = Color(0.28, 0.16, 0.27)
+		env.fog_density = 0.0018
 		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		env.glow_enabled = true
-		env.glow_intensity = 0.55
-		env.glow_strength = 0.72
-		env.glow_bloom = 0.10
+		env.glow_intensity = 0.82
+		env.glow_strength = 0.92
+		env.glow_bloom = 0.16
+		# Stronger cinematic contrast and saturation while retaining the mobile GL renderer.
+		env.adjustment_enabled = true
+		env.adjustment_brightness = 1.04
+		env.adjustment_contrast = 1.18
+		env.adjustment_saturation = 1.20
 	if game.get("world_sun") != null:
-		game.world_sun.light_color = Color(0.50, 0.56, 0.92)
-		game.world_sun.light_energy = 0.48
+		game.world_sun.light_color = Color(0.56, 0.64, 1.0)
+		game.world_sun.light_energy = 0.68
+		game.world_sun.shadow_enabled = true
 		game.world_sun.rotation_degrees = Vector3(-22.0, -18.0, 0.0)
 
 func _build_city_landmarks() -> void:
