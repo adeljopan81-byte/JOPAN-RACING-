@@ -682,7 +682,7 @@ func _toggle_race_mode() -> void:
 			transform_button.text = "🤖 التحول إلى روبوت"
 	vehicle_class = (vehicle_class + 1) % 4
 	formula_one_mode = vehicle_class == 1
-	var class_names: Array[String] = ["🏎  SUPERCAR GT", "🏁  FORMULA 1", "🏍  SUPERBIKE", "✈  AIR RACE"]
+	var class_names: Array[String] = ["🏎  سيارة GT", "🏁  فورمولا 1", "🏍  دراجة نارية", "✈  سباق الطائرات"]
 	if race_mode_button != null:
 		race_mode_button.text = class_names[vehicle_class] + "  •  اضغط للتبديل"
 		race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.0, 0.88, 1.0))
