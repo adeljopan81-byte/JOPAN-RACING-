@@ -168,9 +168,8 @@ jobs:
           before=$(stat -c%s build/web/index.wasm)
           # Binaryen is available on many hosted runners. Try the package
           # directly; do not let a package mirror outage block the game build.
-          if ! command -v wasm-opt >/dev/null 2>&1; then
-            sudo apt-get install -y binaryen || true
-          fi
+          # Do not spend minutes installing a build tool on every deployment.
+          # If wasm-opt is already available, use it; otherwise keep the valid WASM.
           if command -v wasm-opt >/dev/null 2>&1; then
             if wasm-opt -Oz --strip-debug --strip-producers build/web/index.wasm -o build/web/index.optimized.wasm; then
               after=$(stat -c%s build/web/index.optimized.wasm)
