@@ -1,0 +1,38 @@
+name: Three.js prototype build
+on:
+  push:
+    branches: [threejs-migration]
+    paths:
+      - 'threejs/**'
+      - '.github/workflows/threejs-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'threejs/**'
+      - '.github/workflows/threejs-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: threejs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build Three.js prototype
+        run: npm run build
+      - name: Upload static build
+        uses: actions/upload-artifact@v4
+        with:
+          name: JOPAN-RACING-ThreeJS-Web
+          path: threejs/dist/
+          if-no-files-found: error
