@@ -13,11 +13,11 @@ const UPGRADE_MAX_LEVEL: int = 3
 const RIVAL_MIN_SPEED: float = 34.0
 const RIVAL_MAX_SPEED: float = 58.0
 const CAR_PAINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.0, 0.72, 0.95), Color(0.95, 0.12, 0.08), Color(0.62, 0.18, 1.0)]
-const CAR_PAINT_NAMES: Array[String] = ["ICE WHITE", "ELECTRIC BLUE", "RACE RED", "VIOLET PULSE"]
-const CAR_NAMES: Array[String] = ["JOPAN VORTEX", "DESERT GT", "APEX X"]
+const CAR_PAINT_NAMES: Array[String] = ["أبيض ثلجي", "أزرق كهربائي", "أحمر سباق", "بنفسجي"]
+const CAR_NAMES: Array[String] = ["جوبان فورتكس", "ديزرت جي تي", "أبيكس إكس"]
 const CAR_COSTS: Array[int] = [0, 1500, 3500]
-const RACE_EVENT_NAMES: Array[String] = ["ROOKIE CUP  •  DESERT", "PRO CIRCUIT  •  COAST", "ELITE CHALLENGE  •  MOUNTAIN"]
-const RACE_EVENT_BUTTON_NAMES: Array[String] = ["ROOKIE / DESERT", "PRO / COAST", "ELITE / MOUNTAIN"]
+const RACE_EVENT_NAMES: Array[String] = ["كأس المبتدئين  •  الصحراء", "دوري المحترفين  •  الساحل", "تحدي النخبة  •  الجبال"]
+const RACE_EVENT_BUTTON_NAMES: Array[String] = ["مبتدئون / الصحراء", "محترفون / الساحل", "النخبة / الجبال"]
 const RACE_EVENT_REWARD_MULTIPLIERS: Array[float] = [1.0, 1.5, 2.0]
 const RACE_EVENT_RIVAL_SPEEDS: Array[Vector2] = [Vector2(34.0, 58.0), Vector2(42.0, 64.0), Vector2(50.0, 70.0)]
 
@@ -582,10 +582,10 @@ func _toggle_robot_form() -> void:
 	car_visual.visible = not robot_mode
 	robot_visual.visible = robot_mode
 	if transform_button != null:
-		transform_button.text = "🏎 RETURN TO CAR" if robot_mode else "🤖 TRANSFORM TO ROBOT"
+		transform_button.text = "🏎 العودة إلى السيارة" if robot_mode else "🤖 التحول إلى روبوت"
 		transform_button.add_theme_color_override("font_color", Color(0.0, 0.95, 1.0) if robot_mode else Color.WHITE)
 	if status_label != null:
-		status_label.text = "JOPAN MECH FORM ACTIVATED" if robot_mode else "RACING VEHICLE FORM RESTORED"
+		status_label.text = "تم تفعيل وضع الروبوت" if robot_mode else "تمت العودة إلى وضع المركبة"
 		status_label.add_theme_color_override("font_color", Color(0.0, 0.88, 1.0) if robot_mode else Color(0.25, 1.0, 0.62))
 
 func _add_formula_one_model(parent: Node3D, body_color: Color, player_car: bool) -> void:
@@ -679,20 +679,20 @@ func _toggle_race_mode() -> void:
 		if car_visual != null:
 			car_visual.visible = true
 		if transform_button != null:
-			transform_button.text = "🤖 TRANSFORM TO ROBOT"
+			transform_button.text = "🤖 التحول إلى روبوت"
 	vehicle_class = (vehicle_class + 1) % 4
 	formula_one_mode = vehicle_class == 1
 	var class_names: Array[String] = ["🏎  SUPERCAR GT", "🏁  FORMULA 1", "🏍  SUPERBIKE", "✈  AIR RACE"]
 	if race_mode_button != null:
-		race_mode_button.text = class_names[vehicle_class] + "  •  TAP TO CHANGE"
+		race_mode_button.text = class_names[vehicle_class] + "  •  اضغط للتبديل"
 		race_mode_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.0, 0.88, 1.0))
 	if hud_vehicle_button != null:
-		hud_vehicle_button.text = class_names[vehicle_class] + "  •  CHANGE CLASS"
+		hud_vehicle_button.text = class_names[vehicle_class] + "  •  تغيير الفئة"
 		hud_vehicle_button.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if formula_one_mode else Color(0.0, 0.88, 1.0))
 	_rebuild_vehicle_models_for_mode()
 	_update_flight_controls()
 	if status_label != null:
-		status_label.text = ["SUPERCAR GT CLASS SELECTED", "FORMULA 1 CLASS SELECTED", "SUPERBIKE CLASS SELECTED", "AIRCRAFT CLASS SELECTED"][vehicle_class]
+		status_label.text = ["تم اختيار سيارة GT", "تم اختيار فورمولا 1", "تم اختيار دراجة نارية", "تم اختيار طائرة"][vehicle_class]
 
 
 func _rebuild_vehicle_models_for_mode() -> void:
@@ -1251,7 +1251,7 @@ func _build_hud() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
 
-	var title := _make_label("JOPAN  /  RACING", 24, Color(0.88, 0.96, 1.0))
+	var title := _make_label("جوبان  /  سباق", 24, Color(0.88, 0.96, 1.0))
 	title.position = Vector2(28, 22)
 	title.size = Vector2(300, 38)
 	root.add_child(title)
@@ -1260,26 +1260,26 @@ func _build_hud() -> void:
 	speed_label.position = Vector2(28, 68)
 	speed_label.size = Vector2(180, 58)
 	root.add_child(speed_label)
-	var unit := _make_label("KM/H", 14, Color(0.76, 0.84, 0.91))
+	var unit := _make_label("كم/س", 14, Color(0.76, 0.84, 0.91))
 	unit.position = Vector2(34, 120)
 	root.add_child(unit)
 
-	distance_label = _make_label("DISTANCE  000 / 560 M", 16, Color(0.9, 0.94, 0.98))
+	distance_label = _make_label("المسافة  000 / 560 م", 16, Color(0.9, 0.94, 0.98))
 	distance_label.position = Vector2(28, 154)
 	distance_label.size = Vector2(280, 28)
 	root.add_child(distance_label)
 
-	checkpoint_label = _make_label("CHECKPOINT  0 / 3", 14, Color(0.0, 0.82, 1.0))
+	checkpoint_label = _make_label("نقطة تفتيش  0 / 3", 14, Color(0.0, 0.82, 1.0))
 	checkpoint_label.position = Vector2(28, 184)
 	checkpoint_label.size = Vector2(230, 24)
 	root.add_child(checkpoint_label)
 
-	rank_label = _make_label("POSITION  08 / 08", 14, Color(1.0, 0.82, 0.38))
+	rank_label = _make_label("المركز  08 / 08", 14, Color(1.0, 0.82, 0.38))
 	rank_label.position = Vector2(28, 210)
 	rank_label.size = Vector2(230, 24)
 	root.add_child(rank_label)
 
-	status_label = _make_label("READY  •  TAP ACCELERATE", 18, Color(1.0, 0.72, 0.25))
+	status_label = _make_label("استعد  •  اضغط للتسارع", 18, Color(1.0, 0.72, 0.25))
 	status_label.position = Vector2(0, 28)
 	status_label.size = Vector2(420, 32)
 	status_label.anchor_left = 0.5
@@ -1297,7 +1297,7 @@ func _build_hud() -> void:
 	root.add_child(nitro_bar)
 
 	transform_button = Button.new()
-	transform_button.text = "🤖 TRANSFORM"
+	transform_button.text = "🤖 تحوّل"
 	transform_button.position = Vector2(-126, -344)
 	transform_button.size = Vector2(252, 56)
 	transform_button.anchor_left = 0.5
@@ -1309,7 +1309,7 @@ func _build_hud() -> void:
 	transform_button.pressed.connect(_toggle_robot_form)
 
 	hud_vehicle_button = Button.new()
-	hud_vehicle_button.text = "🏎  SUPERCAR GT  •  CHANGE CLASS"
+	hud_vehicle_button.text = "🏎  سيارة GT  •  تغيير الفئة"
 	hud_vehicle_button.position = Vector2(-126, -280)
 	hud_vehicle_button.size = Vector2(252, 50)
 	hud_vehicle_button.anchor_left = 0.5
@@ -1327,7 +1327,7 @@ func _build_hud() -> void:
 	_add_touch_button(root, "N₂O", Vector2(-116, -218), Vector2(92, 76), "nitro")
 	_add_touch_button(root, "DRIFT", Vector2(-222, -218), Vector2(92, 76), "drift")
 	climb_button = Button.new()
-	climb_button.text = "CLIMB  +"
+	climb_button.text = "ارتفاع  +"
 	climb_button.position = Vector2(-330, -218)
 	climb_button.size = Vector2(96, 76)
 	climb_button.anchor_left = 1.0
@@ -1340,7 +1340,7 @@ func _build_hud() -> void:
 	climb_button.button_down.connect(_set_touch_action.bind("climb", true))
 	climb_button.button_up.connect(_set_touch_action.bind("climb", false))
 	dive_button = Button.new()
-	dive_button.text = "DIVE  -"
+	dive_button.text = "هبوط  -"
 	dive_button.position = Vector2(-330, -130)
 	dive_button.size = Vector2(96, 76)
 	dive_button.anchor_left = 1.0
@@ -1355,7 +1355,7 @@ func _build_hud() -> void:
 	_update_flight_controls()
 
 	var restart_button := Button.new()
-	restart_button.text = "RESTART"
+	restart_button.text = "إعادة السباق"
 	restart_button.position = Vector2(-154, 22)
 	restart_button.size = Vector2(126, 42)
 	restart_button.anchor_left = 1.0
@@ -1366,7 +1366,7 @@ func _build_hud() -> void:
 	restart_button.pressed.connect(_restart_race)
 
 	pause_button = Button.new()
-	pause_button.text = "PAUSE"
+	pause_button.text = "إيقاف مؤقت"
 	pause_button.position = Vector2(-286, 22)
 	pause_button.size = Vector2(118, 42)
 	pause_button.anchor_left = 1.0
@@ -1376,7 +1376,7 @@ func _build_hud() -> void:
 	root.add_child(pause_button)
 	pause_button.pressed.connect(_toggle_pause)
 
-	var hint := _make_label("WASD / ARROWS  •  SPACE = NITRO", 12, Color(0.72, 0.8, 0.88))
+	var hint := _make_label("الأسهم للتوجيه  •  المسافة للنيترو", 12, Color(0.72, 0.8, 0.88))
 	hint.position = Vector2(28, -34)
 	hint.anchor_top = 1.0
 	hint.anchor_bottom = 1.0
@@ -1450,7 +1450,7 @@ func _build_pause_overlay(root: Control) -> void:
 	content.add_theme_constant_override("separation", 17)
 	panel.add_child(content)
 
-	var heading := _make_label("Ⅱ   GAME PAUSED", 30, Color(0.92, 0.98, 1.0))
+	var heading := _make_label("Ⅱ   اللعبة متوقفة", 30, Color(0.92, 0.98, 1.0))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.custom_minimum_size.y = 48.0
 	content.add_child(heading)
@@ -1460,7 +1460,7 @@ func _build_pause_overlay(root: Control) -> void:
 	accent.color = Color(0.0, 0.78, 1.0)
 	content.add_child(accent)
 
-	var subtitle := _make_label("YOUR RACE IS ON HOLD", 14, Color(0.53, 0.83, 1.0))
+	var subtitle := _make_label("تم إيقاف السباق مؤقتاً", 14, Color(0.53, 0.83, 1.0))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(subtitle)
 
@@ -1476,7 +1476,7 @@ func _build_pause_overlay(root: Control) -> void:
 	content.add_child(home)
 	home.pressed.connect(_home_from_pause)
 
-	var footer := _make_label("JOPAN RACING  •  TAKE THE LEAD", 12, Color(0.42, 0.65, 0.78))
+	var footer := _make_label("جوبان للسباقات  •  تصدّر السباق", 12, Color(0.42, 0.65, 0.78))
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(footer)
 
@@ -1522,10 +1522,10 @@ func _build_main_menu() -> void:
 	content.add_theme_constant_override("separation", 18)
 	panel.add_child(content)
 
-	var brand := _make_label("JOPAN", 42, Color(0.92, 0.98, 1.0))
+	var brand := _make_label("جوبان", 42, Color(0.92, 0.98, 1.0))
 	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(brand)
-	var racing := _make_label("R A C I N G", 21, Color(0.0, 0.78, 1.0))
+	var racing := _make_label("س ب ا ق", 21, Color(0.0, 0.78, 1.0))
 	racing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(racing)
 
@@ -1534,11 +1534,11 @@ func _build_main_menu() -> void:
 	line.color = Color(0.0, 0.72, 1.0)
 	content.add_child(line)
 
-	var tagline := _make_label("OWN THE TRACK  •  BE THE LEGEND", 13, Color(0.64, 0.79, 0.91))
+	var tagline := _make_label("سيطر على الحلبة  •  كن أسطورة", 13, Color(0.64, 0.79, 0.91))
 	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(tagline)
 
-	var event_heading := _make_label("SELECT RACE EVENT", 15, Color(0.0, 0.82, 1.0))
+	var event_heading := _make_label("اختر نوع السباق", 15, Color(0.0, 0.82, 1.0))
 	event_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(event_heading)
 	var event_row := HBoxContainer.new()
@@ -1555,7 +1555,7 @@ func _build_main_menu() -> void:
 		event_button.pressed.connect(_select_race_event.bind(event_index))
 	_update_race_event_buttons()
 
-	var mode_heading := _make_label("CHOOSE YOUR RACING CLASS", 15, Color(0.0, 0.82, 1.0))
+	var mode_heading := _make_label("اختر فئة المركبة", 15, Color(0.0, 0.82, 1.0))
 	mode_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(mode_heading)
 	race_mode_button = _make_pause_button("🏎  SUPERCAR GT  •  TAP TO CHANGE", Color(0.0, 0.78, 1.0), Color(0.012, 0.065, 0.12))
@@ -1578,7 +1578,7 @@ func _build_main_menu() -> void:
 	career_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(career_label)
 	_update_career_label()
-	var footer := _make_label("DESERT CIRCUIT  •  %s  •  8 DRIVERS" % RACE_EVENT_NAMES[selected_race_event], 13, Color(0.48, 0.68, 0.82))
+	var footer := _make_label("حلبة الصحراء  •  %s  •  8 متسابقين" % RACE_EVENT_NAMES[selected_race_event], 13, Color(0.48, 0.68, 0.82))
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(footer)
 
@@ -1625,17 +1625,17 @@ func _build_garage() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 12)
 	scroll.add_child(content)
-	var title := _make_label("JOPAN  /  GARAGE", 27, Color(0.92, 0.98, 1.0))
+	var title := _make_label("جوبان  /  المرآب", 27, Color(0.92, 0.98, 1.0))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(title)
-	var subtitle := _make_label("SELECT YOUR RIDE  •  BUILD YOUR LEGACY", 13, Color(0.0, 0.78, 1.0))
+	var subtitle := _make_label("اختر مركبتك  •  اصنع مجدك", 13, Color(0.0, 0.78, 1.0))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(subtitle)
 	var balance := _make_label("", 15, Color(0.68, 0.86, 1.0))
 	balance.name = "GarageBalance"
 	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(balance)
-	var car_title := _make_label("VEHICLE COLLECTION", 16, Color(0.0, 0.82, 1.0))
+	var car_title := _make_label("مجموعة المركبات", 16, Color(0.0, 0.82, 1.0))
 	car_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(car_title)
 	for car_index in range(CAR_NAMES.size()):
@@ -1644,7 +1644,7 @@ func _build_garage() -> void:
 		car_button.custom_minimum_size.y = 62.0
 		content.add_child(car_button)
 		car_button.pressed.connect(_buy_or_select_car.bind(car_index))
-	var paint_title := _make_label("SIGNATURE PAINT", 16, Color(0.0, 0.82, 1.0))
+	var paint_title := _make_label("ألوان الطلاء", 16, Color(0.0, 0.82, 1.0))
 	paint_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(paint_title)
 	for paint_index in range(CAR_PAINTS.size()):
@@ -1654,7 +1654,7 @@ func _build_garage() -> void:
 		paint_button.add_theme_color_override("font_color", CAR_PAINTS[paint_index].lightened(0.2))
 		content.add_child(paint_button)
 		paint_button.pressed.connect(_select_car_paint.bind(paint_index))
-	var upgrade_title := _make_label("PERFORMANCE UPGRADES", 16, Color(0.0, 0.82, 1.0))
+	var upgrade_title := _make_label("تطوير الأداء", 16, Color(0.0, 0.82, 1.0))
 	upgrade_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(upgrade_title)
 	for upgrade_type in ["engine", "handling", "nitro"]:
@@ -1853,17 +1853,17 @@ func _update_garage_balance() -> void:
 		return
 	var balance := garage_overlay.find_child("GarageBalance", true, false) as Label
 	if balance != null:
-		balance.text = "CREDITS  %d    •    %s  •  %s" % [coins, CAR_NAMES[selected_car], CAR_PAINT_NAMES[selected_paint]]
+		balance.text = "الرصيد  %d    •    %s  •  %s" % [coins, CAR_NAMES[selected_car], CAR_PAINT_NAMES[selected_paint]]
 	for car_index in range(CAR_NAMES.size()):
 		var car_button := garage_overlay.find_child("CarOption_%d" % car_index, true, false) as Button
 		if car_button == null:
 			continue
 		if unlocked_cars.has(car_index):
-			car_button.text = ("%s  •  SELECTED" if selected_car == car_index else "%s  •  SELECT") % CAR_NAMES[car_index]
+			car_button.text = ("%s  •  تم الاختيار" if selected_car == car_index else "%s  •  اختيار") % CAR_NAMES[car_index]
 			car_button.disabled = selected_car == car_index
 			car_button.modulate = Color(1.0, 1.0, 1.0, 1.0) if selected_car == car_index else Color(0.78, 0.9, 1.0, 1.0)
 		else:
-			car_button.text = "%s  •  LOCKED  •  %d CREDITS" % [CAR_NAMES[car_index], CAR_COSTS[car_index]]
+			car_button.text = "%s  •  مقفلة  •  %d رصيد" % [CAR_NAMES[car_index], CAR_COSTS[car_index]]
 			car_button.disabled = coins < CAR_COSTS[car_index]
 			car_button.modulate = Color(0.62, 0.68, 0.76, 0.92)
 	for paint_index in range(CAR_PAINTS.size()):
@@ -1879,11 +1879,11 @@ func _update_garage_balance() -> void:
 		if upgrade_button == null:
 			continue
 		if level >= UPGRADE_MAX_LEVEL:
-			upgrade_button.text = "%s  •  MAX LEVEL %d/3" % [upgrade_titles[upgrade_type], level]
+			upgrade_button.text = "%s  •  أقصى مستوى %d/3" % [upgrade_titles[upgrade_type], level]
 			upgrade_button.disabled = true
 		else:
 			var cost: int = UPGRADE_COSTS[level]
-			upgrade_button.text = "%s  •  LEVEL %d → %d  •  %d CREDITS" % [upgrade_titles[upgrade_type], level, level + 1, cost]
+			upgrade_button.text = "%s  •  المستوى %d → %d  •  %d رصيد" % [upgrade_titles[upgrade_type], level, level + 1, cost]
 			upgrade_button.disabled = coins < cost
 
 func root_menu_layer_add(overlay: Control) -> void:
@@ -1903,7 +1903,7 @@ func _select_race_event(event_index: int) -> void:
 		rival_speeds[rival_index] = rng.randf_range(speed_range.x, speed_range.y)
 	_update_race_event_buttons()
 	if status_label != null:
-		status_label.text = "%s SELECTED" % RACE_EVENT_NAMES[selected_race_event]
+		status_label.text = "تم اختيار %s" % RACE_EVENT_NAMES[selected_race_event]
 
 func _rebuild_race_environment() -> void:
 	if race_environment_root != null and is_instance_valid(race_environment_root):
@@ -1955,14 +1955,14 @@ func _show_race_result() -> void:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 16)
 	panel.add_child(content)
-	var title := _make_label("RACE COMPLETE", 30, Color(0.25, 1.0, 0.68))
+	var title := _make_label("اكتمل السباق", 30, Color(0.25, 1.0, 0.68))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(title)
-	var rank := _make_label("FINAL POSITION   %02d / 08" % _get_player_rank(), 20, Color(0.95, 0.98, 1.0))
+	var rank := _make_label("المركز النهائي   %02d / 08" % _get_player_rank(), 20, Color(0.95, 0.98, 1.0))
 	rank.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(rank)
 	var reward := maxi(50, 250 - (_get_player_rank() - 1) * 25)
-	var stats := _make_label("DISTANCE  %03d M\nREWARD  +%d CREDITS" % [int(distance_done), reward], 17, Color(0.55, 0.83, 1.0))
+	var stats := _make_label("المسافة  %03d م\nالمكافأة  +%d رصيد" % [int(distance_done), reward], 17, Color(0.55, 0.83, 1.0))
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(stats)
 	var replay := _make_pause_button("↻   RACE AGAIN", Color(0.02, 0.88, 0.30), Color(0.005, 0.12, 0.055))
@@ -2138,7 +2138,7 @@ func _physics_process(delta: float) -> void:
 			return
 		race_started = true
 		_update_start_lights()
-		status_label.text = "GO!  •  RACE START"
+		status_label.text = "انطلق!  •  بداية السباق"
 		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
 	var brake_active := false
 	if race_finished:
@@ -2241,7 +2241,7 @@ func _physics_process(delta: float) -> void:
 	if distance_done >= TRACK_LENGTH and not race_finished:
 		race_finished = true
 		_record_race_result()
-		status_label.text = "FINISH  •  POSITION %02d / 08" % _get_player_rank()
+		status_label.text = "النهاية  •  المركز %02d / 08" % _get_player_rank()
 		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
 	_update_camera(delta)
 	_update_hud()
@@ -2260,29 +2260,29 @@ func _update_camera(_delta: float) -> void:
 
 func _update_hud() -> void:
 	if not race_started:
-		status_label.text = "GET READY  •  %d" % int(ceil(countdown_remaining))
+		status_label.text = "استعد  •  %d" % int(ceil(countdown_remaining))
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25))
 		return
 	speed_label.text = str(int(round(speed_mps * 3.6))).pad_zeros(3)
-	distance_label.text = "DISTANCE  %03d / 560 M" % int(distance_done)
-	checkpoint_label.text = "CHECKPOINT  %d / 3" % checkpoint_index
-	rank_label.text = "POSITION  %02d / 08" % _get_player_rank()
+	distance_label.text = "المسافة  %03d / 560 م" % int(distance_done)
+	checkpoint_label.text = "نقطة تفتيش  %d / 3" % checkpoint_index
+	rank_label.text = "المركز  %02d / 08" % _get_player_rank()
 	if car_damage >= 70.0 and not race_finished:
-		status_label.text = "CRITICAL DAMAGE  •  %d%%" % int(car_damage)
+		status_label.text = "ضرر خطير  •  %d%%" % int(car_damage)
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.2, 0.16))
 	nitro_bar.value = nitro
 	if collision_flash_time > 0.0:
-		status_label.text = "IMPACT  •  SPEED REDUCED"
+		status_label.text = "اصطدام  •  انخفضت السرعة"
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.32, 0.24))
 	elif not race_finished:
 		if speed_mps < 2.0:
-			status_label.text = "READY  •  TAP GO"
+			status_label.text = "استعد  •  اضغط انطلق"
 		elif speed_mps > 70.0:
-			status_label.text = "NITRO  •  MAXIMUM ATTACK"
+			status_label.text = "نيترو  •  أقصى سرعة"
 		elif drifting:
-			status_label.text = "DRIFT  •  HOLD YOUR LINE"
+			status_label.text = "انجراف  •  حافظ على المسار"
 		else:
-			status_label.text = "RACE IN PROGRESS"
+			status_label.text = "السباق مستمر"
 
 func _update_race_progress() -> void:
 	var checkpoint_distances: Array[float] = [140.0, 280.0, 420.0]
@@ -2348,13 +2348,13 @@ func _record_race_result() -> void:
 	best_distance = maxf(best_distance, distance_done)
 	_save_career()
 	_update_career_label()
-	status_label.text = "FINISH  •  +%d COINS" % reward
+	status_label.text = "النهاية  •  +%d عملة" % reward
 	_show_race_result()
 
 func _update_career_label() -> void:
 	if career_label == null:
 		return
-	career_label.text = "CREDITS  %d   •   RACES  %d   •   BEST  #%02d" % [coins, races_completed, best_rank]
+	career_label.text = "الرصيد  %d   •   السباقات  %d   •   أفضل مركز  #%02d" % [coins, races_completed, best_rank]
 
 
 func _restart_race() -> void:
@@ -2363,7 +2363,7 @@ func _restart_race() -> void:
 	_update_damage_visuals()
 	race_paused = false
 	if pause_button != null:
-		pause_button.text = "PAUSE"
+		pause_button.text = "إيقاف مؤقت"
 	if pause_overlay != null:
 		pause_overlay.visible = false
 	race_started = false
@@ -2394,7 +2394,7 @@ func _restart_race() -> void:
 		rival_speeds[index] = rng.randf_range(speed_range.x, speed_range.y)
 		rival_lane_targets[index] = rivals[index].position.x
 		rival_decision_timers[index] = rng.randf_range(0.8, 2.0)
-	status_label.text = "READY  •  TAP GO"
+	status_label.text = "استعد  •  اضغط انطلق"
 	status_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25))
 	collision_cooldown = 0.0
 	collision_flash_time = 0.0
@@ -2407,14 +2407,14 @@ func _toggle_pause() -> void:
 		return
 	race_paused = not race_paused
 	if pause_button != null:
-		pause_button.text = "RESUME" if race_paused else "PAUSE"
+		pause_button.text = "متابعة" if race_paused else "إيقاف مؤقت"
 	if pause_overlay != null:
 		pause_overlay.visible = race_paused
 	if race_paused:
-		status_label.text = "PAUSED  •  RACE ON HOLD"
+		status_label.text = "متوقف مؤقتاً  •  السباق معلّق"
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.38))
 	else:
-		status_label.text = "RACE RESUMED"
+		status_label.text = "استؤنف السباق"
 		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
 
 func _resume_race() -> void:
@@ -2432,7 +2432,7 @@ func _home_from_pause() -> void:
 		pause_overlay.visible = false
 	if main_menu_overlay != null:
 		main_menu_overlay.visible = true
-	status_label.text = "MAIN MENU"
+	status_label.text = "القائمة الرئيسية"
 
 
 func _check_rival_collisions(delta: float) -> void:
@@ -2452,7 +2452,7 @@ func _check_rival_collisions(delta: float) -> void:
 			impact_audio_timer = 0.32
 			impact_particles.global_position = car.global_position + Vector3(-signf(relative.x) * 0.9, 0.72, -0.2)
 			impact_particles.restart()
-			status_label.text = "IMPACT  •  SPEED REDUCED"
+			status_label.text = "اصطدام  •  انخفضت السرعة"
 			status_label.add_theme_color_override("font_color", Color(1.0, 0.32, 0.24))
 			break
 
