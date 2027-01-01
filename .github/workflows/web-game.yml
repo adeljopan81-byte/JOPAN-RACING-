@@ -73,20 +73,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq binaryen
-          command -v wasm-opt
           before=$(stat -c%s build/web/index.wasm)
-          wasm-opt -Oz --strip-debug --strip-producers build/web/index.wasm -o build/web/index.optimized.wasm
-          after=$(stat -c%s build/web/index.optimized.wasm)
-          if [ "$after" -lt "$before" ]; then
-            mv build/web/index.optimized.wasm build/web/index.wasm
+          # Binaryen is available on many hosted runners. Try the package
+          # directly; do not let a package mirror outage block the game build.
+          if ! command -v wasm-opt >/dev/null 2>&1; then
+            sudo apt-get install -y binaryen || true
+          fi
+          if command -v wasm-opt >/dev/null 2>&1; then
+            if wasm-opt -Oz --strip-debug --strip-producers build/web/index.wasm -o build/web/index.optimized.wasm; then
+              after=$(stat -c%s build/web/index.optimized.wasm)
+              if [ "$after" -lt "$before" ]; then
+                mv build/web/index.optimized.wasm build/web/index.wasm
+              else
+                rm -f build/web/index.optimized.wasm
+              fi
+            else
+              echo "wasm-opt could not optimize this Godot build; keeping valid original WebAssembly."
+              rm -f build/web/index.optimized.wasm
+            fi
           else
-            rm build/web/index.optimized.wasm
+            echo "Binaryen unavailable; keeping valid original WebAssembly so deployment can continue."
           fi
           final=$(stat -c%s build/web/index.wasm)
           echo "WebAssembly size: $before -> $final bytes"
           test "$final" -gt 0
+
       - name: Verify Web export
         shell: bash
         run: |
