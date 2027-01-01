@@ -81,10 +81,10 @@ jobs:
           html = html.replace('<html lang="en">', '<html lang="ar" translate="no">')
           html = html.replace(
               '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">',
-              '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">\\n\\t\\t<meta name="google" content="notranslate">\\n\\t\\t<meta name="theme-color" content="#050914">\\n\\t\\t<meta name="mobile-web-app-capable" content="yes">'
+              '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">\n\t\t<meta name="google" content="notranslate">\n\t\t<meta name="theme-color" content="#050914">\n\t\t<meta name="mobile-web-app-capable" content="yes">'
           )
           if 'rel="manifest"' not in html:
-              html = html.replace('</title>', '</title>\\n\\t\\t<link rel="manifest" href="manifest.webmanifest">')
+              html = html.replace('</title>', '</title>\n\t\t<link rel="manifest" href="manifest.webmanifest">')
           css = """
           html, body {
             width: 100%;
@@ -106,7 +106,7 @@ jobs:
             touch-action: none;
           }
           """
-          html = html.replace('</style>', css + '\\n\\t\\t</style>', 1)
+          html = html.replace('</style>', css + '\n\t\t</style>', 1)
           if 'orientation-gate' in html or 'orientation-button' in html:
               raise SystemExit("Old orientation gate unexpectedly exists in Godot shell")
           if 'lang="ar" translate="no"' not in html or 'rel="manifest"' not in html:
@@ -193,7 +193,7 @@ jobs:
         shell: bash
         run: |
           test -s build/web/index.html
-          find build/web -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+          find build/web -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
           test -n "$(find build/web -maxdepth 1 -type f -name '*.wasm' -print -quit)"
           test -n "$(find build/web -maxdepth 1 -type f -name '*.pck' -print -quit)"
           touch build/web/.nojekyll
