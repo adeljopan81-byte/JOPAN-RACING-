@@ -25,7 +25,7 @@ func _run_transform_test() -> void:
 	if game.robot_mode or not game.car_visual.visible or game.robot_visual.visible:
 		_fail("Initial vehicle form visibility is incorrect.")
 		return
-	if not game.transform_button.text.contains("تحوّل"):
+	if not game.transform_button.text.contains("التحول"):
 		_fail("Initial transform button label is incorrect.")
 		return
 
@@ -44,7 +44,7 @@ func _run_transform_test() -> void:
 	if game.robot_mode or not game.car_visual.visible or game.robot_visual.visible:
 		_fail("Return action did not restore vehicle form.")
 		return
-	if not game.transform_button.text.contains("TRANSFORM"):
+	if not game.transform_button.text.contains("التحول"):
 		_fail("Vehicle form button label did not restore.")
 		return
 	if not game.status_label.text.contains("وضع المركبة"):
