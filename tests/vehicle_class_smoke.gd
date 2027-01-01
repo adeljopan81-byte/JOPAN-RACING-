@@ -76,7 +76,7 @@ func _run_vehicle_class_test() -> void:
 	if game.vehicle_class != 3 or game.formula_one_mode:
 		_fail("Aircraft class selection did not persist.")
 		return
-	if game.race_mode_button == null or not game.race_mode_button.text.contains("AIR RACE"):
+	if game.race_mode_button == null or not game.race_mode_button.text.contains("سباق الطائرات"):
 		_fail("Aircraft class selector label did not update.")
 		return
 	if game.climb_button == null or game.dive_button == null or not game.climb_button.visible or not game.dive_button.visible:
