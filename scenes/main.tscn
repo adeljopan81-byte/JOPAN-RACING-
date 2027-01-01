@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/presentation.gd" id="2_presentation"]
 [ext_resource type="Script" path="res://scripts/robot_showcase.gd" id="3_robots"]
+[ext_resource type="Script" path="res://scripts/graphics_upgrade.gd" id="4_graphics"]
 
 [node name="JopanRacing" type="Node3D"]
 script = ExtResource("1_game")
@@ -12,3 +13,6 @@ script = ExtResource("2_presentation")
 
 [node name="RobotShowcase" type="Node3D" parent="."]
 script = ExtResource("3_robots")
+
+[node name="GraphicsUpgrade" type="Node" parent="."]
+script = ExtResource("4_graphics")
