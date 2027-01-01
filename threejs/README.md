@@ -1,23 +1,23 @@
 # JOPAN RACING — Three.js migration prototype
 
-This is an isolated first-stage Three.js prototype on the `threejs-migration` branch. The existing Godot game on `main` is intentionally unchanged.
+This is an isolated Three.js prototype on the `threejs-migration` branch. The original Godot game on `main` remains unchanged.
 
-## Stage 1 scope
-- Procedural Le Mans / Hypercar reference model with sculpted silhouette, cockpit, dorsal fin, splitters, diffuser, twin-plane wing, wheels, brake discs, calipers and LED signatures.
-- Three.js PBR materials, shadows, ACES tone mapping and dynamic follow camera.
-- Basic arcade handling with throttle, brake, steering, drift, speed-sensitive steering and simplified aerodynamic grip.
+## Current visual work
+- Smooth procedural GT-style body shell with a low canopy, aerodynamic splitter, side skirts, rear diffuser and wing.
+- Detailed wheels with tire sidewalls, multi-spoke rims, brake discs and calipers.
+- PBR paint/glass/carbon materials, studio environment reflections, ACES tone mapping and shadow-casting lights.
+- Procedural asphalt grain and basic painted test-lane markings.
 - Touch controls and keyboard controls; responsive layout for Android browsers.
-- Optional `/assets/hypercar.glb` loading with procedural fallback.
 
 ## Run locally
 ```sh
 npm install
 npm run dev
-```
+``
 Open the Vite URL. For a production build run `npm run build`.
 
 ## Important limitations
-The supplied procedural model is a visual prototype, not a substitute for a professionally sculpted and UV-mapped production GLB. The current handling is an arcade approximation, not a tire model or rigid-body simulation. The optional GLB path expects a file at `threejs/public/assets/hypercar.glb`; no external model is bundled. Post-processing bloom and motion blur are not enabled yet.
+This is still a procedural visual prototype, not a professionally sculpted and UV-mapped production car asset. It does not yet match the fidelity of Drift Max Pro. The handling is an arcade approximation, not a tire model or rigid-body simulation. The optional GLB loader expects `public/assets/hypercar.glb`; no production GLB is bundled. Advanced post-processing such as bloom and motion blur is not enabled yet.
 
 ## Next gate
-Do not add wet city tracks, AI opponents, bikes, aircraft or robots until the car and controls are reviewed on a real Android phone.
+Review the car appearance and touch controls on a real Android phone before adding more tracks, AI opponents, bikes, aircraft or robots.
