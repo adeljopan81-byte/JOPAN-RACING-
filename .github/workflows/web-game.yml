@@ -107,10 +107,38 @@ jobs:
           }
           """
           html = html.replace('</style>', css + '\n\t\t</style>', 1)
+          # Android browsers require a user gesture for fullscreen/orientation lock.
+          # The first game touch requests both; no extra orientation button is shown.
+          orientation_script = """
+          <script>
+          (() => {
+            let requested = false;
+            const lockLandscape = async () => {
+              if (requested) return;
+              requested = true;
+              try {
+                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                  await document.documentElement.requestFullscreen();
+                }
+                if (screen.orientation && screen.orientation.lock) {
+                  await screen.orientation.lock('landscape');
+                }
+              } catch (error) {
+                console.info('Landscape lock unavailable in this browser; use Add to Home screen for manifest orientation support.', error);
+              }
+            };
+            document.addEventListener('pointerdown', lockLandscape, { once: true, capture: true });
+          })();
+          </script>
+          """
+          if 'screen.orientation.lock' not in html:
+              html = html.replace('</body>', orientation_script + '\n</body>')
           if 'orientation-gate' in html or 'orientation-button' in html:
               raise SystemExit("Old orientation gate unexpectedly exists in Godot shell")
           if 'lang="ar" translate="no"' not in html or 'rel="manifest"' not in html:
               raise SystemExit("Arabic/PWA shell patch verification failed")
+          if 'screen.orientation.lock' not in html or 'requestFullscreen' not in html:
+              raise SystemExit("Automatic Android landscape lock script missing")
           path.write_text(html, encoding="utf-8")
           manifest = {
               "id": "./",
