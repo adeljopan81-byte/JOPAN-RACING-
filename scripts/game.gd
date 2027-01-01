@@ -2198,7 +2198,10 @@ func _physics_process(delta: float) -> void:
 		# Motorcycle steering is narrower; the rider leans into the turn.
 		normal_lateral_speed = (3.0 + speed_mps * 0.082) * damage_handling_factor
 		drift_lateral_speed = 2.6 + speed_mps * 0.13
-	var lateral_target := steering_smoothed * (drift_lateral_speed if drifting else normal_lateral_speed)
+	# Convert the Unity front-axle steering limit (26 degrees) into a smooth Godot arcade steering ratio.
+	var front_steer_angle := deg_to_rad(HYPERCAR_STEER_ANGLE) * steering_smoothed
+	var steering_geometry_ratio := sin(front_steer_angle) / sin(deg_to_rad(HYPERCAR_STEER_ANGLE))
+	var lateral_target := steering_geometry_ratio * (drift_lateral_speed if drifting else normal_lateral_speed)
 	# Speed-dependent aerodynamic load increases tyre grip at high speed.
 	# CharacterBody3D is kinematic, so the Unity AddForce equivalent is applied to lateral grip.
 	var aero_speed := clampf(speed_mps / 72.0, 0.0, 1.5)
