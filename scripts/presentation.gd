@@ -425,7 +425,7 @@ func _show_achievements() -> void:
 	info_panel.visible = true
 
 func _show_instructions() -> void:
-	info_text.text = "تعليمات السباق\n\n◀ / ▶  التوجيه\nGO  التسارع\nBRAKE  الفرامل\nN₂O  النيترو\nDRIFT  الانجراف\nاجتز نقاط التفتيش الثلاثة وكن في المركز الأول."
+	info_text.text = "تعليمات السباق\n\n◀ / ▶  التوجيه\nانطلق  التسارع\nفرامل  إبطاء المركبة\nنيترو  سرعة إضافية\nانجراف  التفحيط\nاجتز نقاط التفتيش الثلاثة وكن في المركز الأول."
 	info_panel.visible = true
 
 func _start_race() -> void:
