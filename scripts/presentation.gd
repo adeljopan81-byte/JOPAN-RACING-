@@ -26,6 +26,7 @@ func _initialize_presentation() -> void:
 	_apply_night_race_look()
 	_build_city_landmarks()
 	_apply_signature_car_finish()
+	_build_gt_aero_details()
 	_build_headlight_rig()
 	_build_street_lights()
 	_build_wet_road_glints()
@@ -123,40 +124,42 @@ func _process(_delta: float) -> void:
 		_set_menu_camera(false)
 
 func _apply_night_race_look() -> void:
+	# Sunset/cyberpunk blend inspired by the supplied Three.js reference:
+	# warm amber horizon, deep plum shadows and JOPAN electric-cyan accents.
 	if game.get("mat_asphalt") != null:
-		game.mat_asphalt.roughness = 0.2
-		game.mat_asphalt.metallic = 0.42
-		game.mat_asphalt.albedo_color = Color(0.035, 0.045, 0.075)
+		game.mat_asphalt.roughness = 0.14
+		game.mat_asphalt.metallic = 0.48
+		game.mat_asphalt.albedo_color = Color(0.045, 0.038, 0.060)
 	if game.get("mat_barrier") != null:
-		game.mat_barrier.albedo_color = Color(0.07, 0.10, 0.18)
+		game.mat_barrier.albedo_color = Color(0.075, 0.085, 0.14)
 		game.mat_barrier.metallic = 0.62
 	if game.get("world_sky_material") != null:
-		game.world_sky_material.sky_top_color = Color(0.055, 0.075, 0.19)
-		game.world_sky_material.sky_horizon_color = Color(0.94, 0.34, 0.22)
-		game.world_sky_material.ground_bottom_color = Color(0.018, 0.026, 0.055)
-		game.world_sky_material.ground_horizon_color = Color(0.22, 0.12, 0.18)
+		game.world_sky_material.sky_top_color = Color(0.045, 0.055, 0.14)
+		game.world_sky_material.sky_horizon_color = Color(0.98, 0.39, 0.19)
+		game.world_sky_material.ground_bottom_color = Color(0.025, 0.018, 0.04)
+		game.world_sky_material.ground_horizon_color = Color(0.30, 0.105, 0.15)
 	if game.get("world_environment") != null and game.world_environment.environment != null:
 		var env: Environment = game.world_environment.environment
-		env.ambient_light_color = Color(0.34, 0.39, 0.62)
-		env.ambient_light_energy = 0.82
+		env.ambient_light_color = Color(0.52, 0.31, 0.34)
+		env.ambient_light_energy = 0.86
 		env.fog_enabled = true
-		env.fog_light_color = Color(0.28, 0.16, 0.27)
-		env.fog_density = 0.0018
+		env.fog_light_color = Color(0.56, 0.22, 0.18)
+		env.fog_density = 0.00155
 		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		env.glow_enabled = true
-		env.glow_intensity = 0.82
-		env.glow_strength = 0.92
-		env.glow_bloom = 0.16
-		# Stronger cinematic contrast and saturation while retaining the mobile GL renderer.
+		env.glow_intensity = 0.72
+		env.glow_strength = 0.86
+		env.glow_bloom = 0.12
+		# Cinematic contrast without expensive screen-space effects.
 		env.adjustment_enabled = true
-		env.adjustment_brightness = 1.04
-		env.adjustment_contrast = 1.18
-		env.adjustment_saturation = 1.20
+		env.adjustment_brightness = 1.035
+		env.adjustment_contrast = 1.16
+		env.adjustment_saturation = 1.22
 	if game.get("world_sun") != null:
-		game.world_sun.light_color = Color(0.56, 0.64, 1.0)
-		game.world_sun.light_energy = 0.68
+		game.world_sun.light_color = Color(1.0, 0.48, 0.27)
+		game.world_sun.light_energy = 1.05
 		game.world_sun.shadow_enabled = true
-		game.world_sun.rotation_degrees = Vector3(-22.0, -18.0, 0.0)
+		game.world_sun.rotation_degrees = Vector3(-18.0, -28.0, 0.0)
 
 func _build_city_landmarks() -> void:
 	var root: Node3D = game.get("race_environment_root")
@@ -241,6 +244,45 @@ func _apply_signature_car_finish() -> void:
 				_recolor_vehicle(game.rivals[index], false, Color(0.025, 0.30, 0.95))
 			elif index == 1:
 				_recolor_vehicle(game.rivals[index], false, Color(1.0, 0.62, 0.035))
+
+func _build_gt_aero_details() -> void:
+	# Add lightweight GT race aero details around the imported vehicle model.
+	# The source GLB remains the primary car mesh; these are not a replacement box car.
+	var visual: Node3D = game.get("car_visual")
+	if visual == null:
+		return
+	var carbon := _material(Color(0.012, 0.018, 0.028), 0.78, 0.24)
+	var cyan := _material(Color(0.12, 0.78, 1.0), 0.42, 0.18)
+	cyan.emission_enabled = true
+	cyan.emission = Color(0.02, 0.52, 1.0)
+	cyan.emission_energy_multiplier = 1.55
+	var red_led := _material(Color(0.95, 0.025, 0.045), 0.35, 0.2)
+	red_led.emission_enabled = true
+	red_led.emission = Color(1.0, 0.012, 0.025)
+	red_led.emission_energy_multiplier = 1.7
+
+	# Front splitter, corner canards and cool-white signature LED strips.
+	var splitter := _add_box(visual, Vector3(2.18, 0.075, 0.38), Vector3(0.0, 0.39, -2.18), carbon)
+	splitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for side in [-1.0, 1.0]:
+		var canard := _add_box(visual, Vector3(0.46, 0.055, 0.25), Vector3(side * 0.92, 0.48, -1.91), carbon)
+		canard.rotation.y = side * -0.16
+		var headlight := _add_box(visual, Vector3(0.34, 0.065, 0.045), Vector3(side * 0.70, 0.91, -2.105), cyan)
+		headlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var skirt := _add_box(visual, Vector3(0.075, 0.12, 2.35), Vector3(side * 1.04, 0.39, 0.10), carbon)
+		skirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Rear diffuser fins and a slim continuous brake-light signature.
+	for x in [-0.48, -0.16, 0.16, 0.48]:
+		var fin := _add_box(visual, Vector3(0.055, 0.18, 0.34), Vector3(x, 0.34, 2.08), carbon)
+		fin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rear_led := _add_box(visual, Vector3(1.05, 0.055, 0.045), Vector3(0.0, 0.70, 1.76), red_led)
+	rear_led.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Wing supports visually connect the aerofoil to the rear deck.
+	for side in [-1.0, 1.0]:
+		var support := _add_box(visual, Vector3(0.075, 0.34, 0.09), Vector3(side * 0.66, 1.43, 1.67), carbon)
+		support.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 
 func _recolor_vehicle(node: Node, player_car: bool, override_color: Color = Color(0.9, 0.1, 0.08)) -> void:
 	for child in node.get_children():
