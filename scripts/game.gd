@@ -877,6 +877,12 @@ func _add_car_model(parent: Node3D, body_color: Color, player_car: bool) -> void
 			# The source model faces +Z; this game's racing direction is -Z.
 			imported_car.rotation.y = PI
 			imported_car.scale = Vector3.ONE
+			# GLTFLoader-equivalent setup for Godot's native GLB importer:
+			# preserve embedded PBR materials and enable shadows on every mesh.
+			for node in imported_car.find_children("*", "MeshInstance3D", true, false):
+				var mesh_instance := node as MeshInstance3D
+				mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				# Godot receives dynamic scene shadows by default; GLB PBR textures stay intact.
 			parent.add_child(imported_car)
 			var body_mesh := imported_car.find_child("Body", true, false) as MeshInstance3D
 			if body_mesh != null and body_color != Color.WHITE:
