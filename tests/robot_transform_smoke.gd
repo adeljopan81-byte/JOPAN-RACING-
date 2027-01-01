@@ -25,7 +25,7 @@ func _run_transform_test() -> void:
 	if game.robot_mode or not game.car_visual.visible or game.robot_visual.visible:
 		_fail("Initial vehicle form visibility is incorrect.")
 		return
-	if not game.transform_button.text.contains("التحول"):
+	if not game.transform_button.text.contains("تحوّل"):
 		_fail("Initial transform button label is incorrect.")
 		return
 
