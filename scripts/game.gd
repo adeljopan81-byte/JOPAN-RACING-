@@ -1322,10 +1322,10 @@ func _build_hud() -> void:
 
 	_add_touch_button(root, "◀", Vector2(24, -112), Vector2(96, 88), "left")
 	_add_touch_button(root, "▶", Vector2(132, -112), Vector2(96, 88), "right")
-	_add_touch_button(root, "BRAKE", Vector2(-222, -112), Vector2(92, 88), "brake")
-	_add_touch_button(root, "GO", Vector2(-116, -112), Vector2(92, 88), "accel")
+	_add_touch_button(root, "فرامل", Vector2(-222, -112), Vector2(92, 88), "brake")
+	_add_touch_button(root, "انطلق", Vector2(-116, -112), Vector2(92, 88), "accel")
 	_add_touch_button(root, "N₂O", Vector2(-116, -218), Vector2(92, 76), "nitro")
-	_add_touch_button(root, "DRIFT", Vector2(-222, -218), Vector2(92, 76), "drift")
+	_add_touch_button(root, "انجراف", Vector2(-222, -218), Vector2(92, 76), "drift")
 	climb_button = Button.new()
 	climb_button.text = "ارتفاع  +"
 	climb_button.position = Vector2(-330, -218)
@@ -1464,15 +1464,15 @@ func _build_pause_overlay(root: Control) -> void:
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(subtitle)
 
-	var resume := _make_pause_button("▶   RESUME", Color(0.02, 0.88, 0.30), Color(0.005, 0.12, 0.055))
+	var resume := _make_pause_button("▶   متابعة", Color(0.02, 0.88, 0.30), Color(0.005, 0.12, 0.055))
 	content.add_child(resume)
 	resume.pressed.connect(_resume_race)
 
-	var replay := _make_pause_button("↻   REPLAY", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
+	var replay := _make_pause_button("↻   إعادة السباق", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
 	content.add_child(replay)
 	replay.pressed.connect(_replay_race)
 
-	var home := _make_pause_button("⌂   HOME", Color(1.0, 0.20, 0.24), Color(0.19, 0.018, 0.035))
+	var home := _make_pause_button("⌂   الرئيسية", Color(1.0, 0.20, 0.24), Color(0.19, 0.018, 0.035))
 	content.add_child(home)
 	home.pressed.connect(_home_from_pause)
 
@@ -1558,19 +1558,19 @@ func _build_main_menu() -> void:
 	var mode_heading := _make_label("اختر فئة المركبة", 15, Color(0.0, 0.82, 1.0))
 	mode_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(mode_heading)
-	race_mode_button = _make_pause_button("🏎  SUPERCAR GT  •  TAP TO CHANGE", Color(0.0, 0.78, 1.0), Color(0.012, 0.065, 0.12))
+	race_mode_button = _make_pause_button("🏎  سيارة GT  •  اضغط للتبديل", Color(0.0, 0.78, 1.0), Color(0.012, 0.065, 0.12))
 	race_mode_button.custom_minimum_size.y = 58.0
 	race_mode_button.add_theme_font_size_override("font_size", 17)
 	content.add_child(race_mode_button)
 	race_mode_button.pressed.connect(_toggle_race_mode)
 
-	var start := _make_pause_button("▶   START RACE", Color(0.02, 0.92, 0.34), Color(0.005, 0.15, 0.065))
+	var start := _make_pause_button("▶   ابدأ السباق", Color(0.02, 0.92, 0.34), Color(0.005, 0.15, 0.065))
 	start.custom_minimum_size.y = 78.0
 	start.add_theme_font_size_override("font_size", 25)
 	content.add_child(start)
 	start.pressed.connect(_start_race_from_menu)
 
-	var garage := _make_pause_button("◆   ENTER GARAGE", Color(0.0, 0.72, 1.0), Color(0.012, 0.065, 0.12))
+	var garage := _make_pause_button("◆   ادخل المرآب", Color(0.0, 0.72, 1.0), Color(0.012, 0.065, 0.12))
 	content.add_child(garage)
 	garage.pressed.connect(_open_garage)
 
@@ -1663,7 +1663,7 @@ func _build_garage() -> void:
 		upgrade_button.custom_minimum_size.y = 48.0
 		content.add_child(upgrade_button)
 		upgrade_button.pressed.connect(_buy_car_upgrade.bind(upgrade_type))
-	var back := _make_pause_button("←   BACK TO MAIN MENU", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
+	var back := _make_pause_button("←   العودة للقائمة الرئيسية", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
 	content.add_child(back)
 	back.pressed.connect(_close_garage)
 	_update_garage_balance()
@@ -1872,7 +1872,7 @@ func _update_garage_balance() -> void:
 			paint_button.text = ("✓  " if paint_index == selected_paint else "") + CAR_PAINT_NAMES[paint_index]
 			paint_button.modulate = Color(1.0, 1.0, 1.0, 1.0) if paint_index == selected_paint else Color(0.72, 0.82, 0.9, 0.88)
 	var upgrade_levels := {"engine": engine_upgrade, "handling": handling_upgrade, "nitro": nitro_upgrade}
-	var upgrade_titles := {"engine": "ENGINE", "handling": "HANDLING", "nitro": "NITRO"}
+	var upgrade_titles := {"engine": "المحرك", "handling": "التحكم", "nitro": "النيترو"}
 	for upgrade_type in ["engine", "handling", "nitro"]:
 		var level: int = upgrade_levels[upgrade_type]
 		var upgrade_button := garage_overlay.find_child("Upgrade_" + upgrade_type, true, false) as Button
@@ -1965,10 +1965,10 @@ func _show_race_result() -> void:
 	var stats := _make_label("المسافة  %03d م\nالمكافأة  +%d رصيد" % [int(distance_done), reward], 17, Color(0.55, 0.83, 1.0))
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(stats)
-	var replay := _make_pause_button("↻   RACE AGAIN", Color(0.02, 0.88, 0.30), Color(0.005, 0.12, 0.055))
+	var replay := _make_pause_button("↻   سباق جديد", Color(0.02, 0.88, 0.30), Color(0.005, 0.12, 0.055))
 	content.add_child(replay)
 	replay.pressed.connect(_replay_race)
-	var home := _make_pause_button("⌂   MAIN MENU", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
+	var home := _make_pause_button("⌂   القائمة الرئيسية", Color(0.0, 0.62, 1.0), Color(0.012, 0.075, 0.18))
 	content.add_child(home)
 	home.pressed.connect(_home_from_pause)
 
