@@ -78,7 +78,7 @@ jobs:
           import json
           path = Path("build/web/index.html")
           html = path.read_text(encoding="utf-8")
-          html = html.replace('<html lang="en">', '<html lang="ar" translate="no">')
+          html = html.replace('<html lang="en">', '<html lang="ar" dir="rtl" translate="no">')
           html = html.replace(
               '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">',
               '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">\n\t\t<meta name="google" content="notranslate">\n\t\t<meta name="theme-color" content="#050914">\n\t\t<meta name="mobile-web-app-capable" content="yes">'
@@ -135,7 +135,7 @@ jobs:
               html = html.replace('</body>', orientation_script + '\n</body>')
           if 'orientation-gate' in html or 'orientation-button' in html:
               raise SystemExit("Old orientation gate unexpectedly exists in Godot shell")
-          if 'lang="ar" translate="no"' not in html or 'rel="manifest"' not in html:
+          if 'lang="ar" dir="rtl" translate="no"' not in html or 'rel="manifest"' not in html:
               raise SystemExit("Arabic/PWA shell patch verification failed")
           if 'screen.orientation.lock' not in html or 'requestFullscreen' not in html:
               raise SystemExit("Automatic Android landscape lock script missing")
