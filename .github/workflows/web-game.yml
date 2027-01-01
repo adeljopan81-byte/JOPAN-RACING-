@@ -98,6 +98,33 @@ jobs:
           echo "WebAssembly size: $before -> $final bytes"
           test "$final" -gt 0
 
+      - name: Configure fast CDN caching and report transfer sizes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > build/web/vercel.json <<'JSON'
+          {
+            "headers": [
+              {
+                "source": "/(.*)\\.(wasm|pck|js|png|glb|ogg|mp3|webp|jpg|jpeg)",
+                "headers": [
+                  { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+                ]
+              },
+              {
+                "source": "/",
+                "headers": [
+                  { "key": "Cache-Control", "value": "public, max-age=60, s-maxage=300, stale-while-revalidate=86400" }
+                ]
+              }
+            ]
+          }
+          JSON
+          echo "Raw download sizes:"
+          du -h build/web/index.wasm build/web/index.pck build/web/index.js
+          echo "Estimated gzip transfer sizes:"
+          gzip -9 -c build/web/index.wasm | wc -c | awk '{print "index.wasm gzip: " $1 " bytes"}'
+          gzip -9 -c build/web/index.pck | wc -c | awk '{print "index.pck gzip: " $1 " bytes"}'
       - name: Verify Web export
         shell: bash
         run: |
