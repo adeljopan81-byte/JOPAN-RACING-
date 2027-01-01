@@ -279,12 +279,12 @@ func _build_menu() -> void:
 	menu_root.add_child(shade)
 
 	# Main title block, aligned to the upper-left like the supplied reference.
-	var brand := _label("JOPAN", 78, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	var brand := _label("جوبان", 78, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	brand.position = Vector2(42.0, 30.0)
 	brand.size = Vector2(650.0, 92.0)
 	brand.add_theme_font_size_override("font_size", 78)
 	menu_root.add_child(brand)
-	var racing := _label("RACING", 66, Color(1.0, 0.025, 0.065), HORIZONTAL_ALIGNMENT_LEFT)
+	var racing := _label("للسباقات", 66, Color(1.0, 0.025, 0.065), HORIZONTAL_ALIGNMENT_LEFT)
 	racing.position = Vector2(230.0, 105.0)
 	racing.size = Vector2(430.0, 78.0)
 	menu_root.add_child(racing)
@@ -293,20 +293,20 @@ func _build_menu() -> void:
 	speed_line.size = Vector2(610.0, 7.0)
 	speed_line.color = Color(0.92, 0.025, 0.055, 0.96)
 	menu_root.add_child(speed_line)
-	var tagline := _label("FEEL THE SPEED", 27, Color(1.0, 0.94, 0.94), HORIZONTAL_ALIGNMENT_LEFT)
+	var tagline := _label("عِش السرعة", 27, Color(1.0, 0.94, 0.94), HORIZONTAL_ALIGNMENT_LEFT)
 	tagline.position = Vector2(48.0, 205.0)
 	tagline.size = Vector2(470.0, 46.0)
 	menu_root.add_child(tagline)
 
 	# JOPAN LABS identity at the upper-right.
-	var labs := _label("JOPAN\nLABS AI", 23, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	var labs := _label("جوبان\nلابز للذكاء الاصطناعي", 23, Color(0.97, 0.98, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
 	labs.anchor_left = 0.84
 	labs.anchor_right = 0.98
 	labs.anchor_top = 0.035
 	labs.anchor_bottom = 0.16
 	labs.add_theme_font_size_override("font_size", 23)
 	menu_root.add_child(labs)
-	var brand_note := _label("JOPAN RACING   •   PLAY  /  RACE  /  WIN", 16, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	var brand_note := _label("جوبان للسباقات   •   العب  /  تسابق  /  انتصر", 16, Color(0.92, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	brand_note.position = Vector2(42.0, -54.0)
 	brand_note.anchor_top = 1.0
 	brand_note.anchor_bottom = 1.0
