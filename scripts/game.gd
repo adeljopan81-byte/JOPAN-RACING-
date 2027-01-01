@@ -8,6 +8,10 @@ const MAX_SPEED: float = 72.0
 const ACCELERATION: float = 25.0
 const BRAKING: float = 48.0
 const STEERING: float = 18.0
+# Hypercar setup translated from Unity to Godot's CharacterBody controller.
+const HYPERCAR_STEER_ANGLE: float = 26.0
+const HYPERCAR_DOWNFORCE: float = 120.0
+const HYPERCAR_BRAKE_DECELERATION: float = 48.0
 const UPGRADE_COSTS: Array[int] = [500, 1000, 1800]
 const UPGRADE_MAX_LEVEL: int = 3
 const RIVAL_MIN_SPEED: float = 34.0
@@ -506,7 +510,7 @@ func _build_player() -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.9, 1.25, 4.0)
 	collision.shape = shape
-	collision.position.y = 0.65
+	collision.position.y = 0.52 # Lower collision mass center for a planted GT stance.
 	car.add_child(collision)
 	add_child(car)
 
@@ -2148,7 +2152,7 @@ func _physics_process(delta: float) -> void:
 		status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.62))
 	var brake_active := false
 	if race_finished:
-		speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
+		speed_mps = move_toward(speed_mps, 0.0, HYPERCAR_BRAKE_DECELERATION * delta)
 	else:
 		var accelerating := Input.is_action_pressed("accelerate") or touch_accel
 		var braking := Input.is_action_pressed("brake") or touch_brake
@@ -2160,7 +2164,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			speed_mps = move_toward(speed_mps, 8.0, 8.0 * delta)
 		if braking:
-			speed_mps = move_toward(speed_mps, 0.0, BRAKING * delta)
+			speed_mps = move_toward(speed_mps, 0.0, HYPERCAR_BRAKE_DECELERATION * delta)
 		if using_nitro:
 			speed_mps = minf(speed_mps + (30.0 if vehicle_class == 3 else 26.0 if formula_one_mode else 20.0) * delta, _get_upgraded_max_speed() * _get_vehicle_speed_multiplier() * (0.62 if robot_mode else 1.0) * (1.0 - car_damage * 0.0035) + 12.0 + float(engine_upgrade) * 2.0)
 			nitro = maxf(nitro - 24.0 * delta, 0.0)
@@ -2195,8 +2199,12 @@ func _physics_process(delta: float) -> void:
 		normal_lateral_speed = (3.0 + speed_mps * 0.082) * damage_handling_factor
 		drift_lateral_speed = 2.6 + speed_mps * 0.13
 	var lateral_target := steering_smoothed * (drift_lateral_speed if drifting else normal_lateral_speed)
-	var normal_grip := 6.0 + speed_mps * 0.085
-	var drift_grip := 1.8 + speed_mps * 0.032
+	# Speed-dependent aerodynamic load increases tyre grip at high speed.
+	# CharacterBody3D is kinematic, so the Unity AddForce equivalent is applied to lateral grip.
+	var aero_speed := clampf(speed_mps / 72.0, 0.0, 1.5)
+	var downforce_load := 1.0 + (HYPERCAR_DOWNFORCE / 120.0) * aero_speed * aero_speed * 0.22
+	var normal_grip := (6.0 + speed_mps * 0.085) * downforce_load
+	var drift_grip := (1.8 + speed_mps * 0.032) * lerpf(1.0, downforce_load, 0.38)
 	if vehicle_class == 2:
 		normal_grip *= 1.12
 		drift_grip *= 1.08
