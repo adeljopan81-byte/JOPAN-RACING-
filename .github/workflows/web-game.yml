@@ -69,6 +69,23 @@ jobs:
           mkdir -p build/web
           godot --verbose --headless --path . --export-release "Web" build/web/index.html
 
+      - name: Optimize WebAssembly for faster downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y binaryen
+          before=$(stat -c%s build/web/index.wasm)
+          wasm-opt -Oz --strip-debug --strip-producers build/web/index.wasm -o build/web/index.optimized.wasm
+          after=$(stat -c%s build/web/index.optimized.wasm)
+          if [ "$after" -lt "$before" ]; then
+            mv build/web/index.optimized.wasm build/web/index.wasm
+          else
+            rm build/web/index.optimized.wasm
+          fi
+          final=$(stat -c%s build/web/index.wasm)
+          echo "WebAssembly size: $before -> $final bytes"
+          test "$final" -gt 0
       - name: Verify Web export
         shell: bash
         run: |
