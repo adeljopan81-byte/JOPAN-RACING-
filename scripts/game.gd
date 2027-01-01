@@ -1324,7 +1324,7 @@ func _build_hud() -> void:
 	_add_touch_button(root, "▶", Vector2(132, -112), Vector2(96, 88), "right")
 	_add_touch_button(root, "فرامل", Vector2(-222, -112), Vector2(92, 88), "brake")
 	_add_touch_button(root, "انطلق", Vector2(-116, -112), Vector2(92, 88), "accel")
-	_add_touch_button(root, "N₂O", Vector2(-116, -218), Vector2(92, 76), "nitro")
+	_add_touch_button(root, "نيترو", Vector2(-116, -218), Vector2(92, 76), "nitro")
 	_add_touch_button(root, "انجراف", Vector2(-222, -218), Vector2(92, 76), "drift")
 	climb_button = Button.new()
 	climb_button.text = "ارتفاع  +"
